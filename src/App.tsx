@@ -1,122 +1,877 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 
-function App() {
-  const [count, setCount] = useState(0)
+type Term = {
+  name: string;
+  kind: "substrate" | "enzyme" | "product" | "carrier";
+  note: string;
+  x: number;
+  y: number;
+  rotate: number;
+};
+
+type Pathway = {
+  id: string;
+  name: string;
+  shortName: string;
+  summary: string;
+  terms: Term[];
+};
+
+const sharedPositions = [
+  [10, 14, -2.4],
+  [42, 9, 1.7],
+  [69, 21, -1.1],
+  [25, 39, 2.2],
+  [57, 47, -2.8],
+  [12, 68, 1.2],
+  [44, 73, -1.4],
+  [74, 66, 2.6],
+] as const;
+
+function makeTerms(items: Array<[string, Term["kind"], string]>): Term[] {
+  return items.map(([name, kind, note], index) => ({
+    name,
+    kind,
+    note,
+    x: sharedPositions[index][0],
+    y: sharedPositions[index][1],
+    rotate: sharedPositions[index][2],
+  }));
+}
+
+const pathways: Pathway[] = [
+  {
+    id: "glycolysis",
+    name: "Glycolysis",
+    shortName: "Glycolysis",
+    summary: "Glucose is split into pyruvate, capturing a little energy along the way.",
+    terms: makeTerms([
+      ["Glucose", "substrate", "A six-carbon sugar and the starting fuel."],
+      ["Hexokinase", "enzyme", "Traps glucose in the cell using one ATP."],
+      [
+        "Fructose 1,6-bisphosphate",
+        "substrate",
+        "The committed, activated six-carbon intermediate.",
+      ],
+      ["Aldolase", "enzyme", "Splits the six-carbon sugar into two trioses."],
+      ["NADH", "carrier", "Carries high-energy electrons to other reactions."],
+      ["Phosphoenolpyruvate", "substrate", "A high-energy phosphate donor, often called PEP."],
+      ["Pyruvate kinase", "enzyme", "Makes ATP in the final irreversible step."],
+      ["2 Pyruvate", "product", "Three-carbon end products of glycolysis."],
+    ]),
+  },
+  {
+    id: "gluconeogenesis",
+    name: "Gluconeogenesis",
+    shortName: "Gluconeogenesis",
+    summary:
+      "The liver builds new glucose during fasting by bypassing irreversible glycolytic steps.",
+    terms: makeTerms([
+      ["Pyruvate", "substrate", "A three-carbon precursor for new glucose."],
+      ["Pyruvate carboxylase", "enzyme", "Uses ATP and biotin to form oxaloacetate."],
+      [
+        "Oxaloacetate",
+        "substrate",
+        "A four-carbon intermediate that cannot cross the inner mitochondrial membrane.",
+      ],
+      ["PEP carboxykinase", "enzyme", "Uses GTP to make phosphoenolpyruvate."],
+      ["Fructose 1,6-bisphosphate", "substrate", "A key branch point shared with glycolysis."],
+      ["Fructose 1,6-bisphosphatase", "enzyme", "Performs a major regulated bypass step."],
+      ["Glucose 6-phosphatase", "enzyme", "Removes the final phosphate in the ER."],
+      ["Glucose", "product", "Released to help maintain blood glucose."],
+    ]),
+  },
+  {
+    id: "ppp",
+    name: "Pentose Phosphate Pathway",
+    shortName: "Pentose Phosphate",
+    summary: "A flexible side route that supplies reducing power and sugars for nucleotides.",
+    terms: makeTerms([
+      ["Glucose 6-phosphate", "substrate", "The glycolytic intermediate that enters the pathway."],
+      ["G6P dehydrogenase", "enzyme", "The rate-limiting enzyme of the oxidative phase."],
+      ["6-Phosphogluconate", "substrate", "An oxidative-phase intermediate."],
+      ["NADPH", "carrier", "Provides reducing power for synthesis and antioxidant defense."],
+      ["Ribulose 5-phosphate", "product", "The oxidative phase’s five-carbon product."],
+      ["Ribose 5-phosphate", "product", "A sugar needed to build nucleotides."],
+      ["Transketolase", "enzyme", "Moves two-carbon units; requires thiamine pyrophosphate."],
+      ["Fructose 6-phosphate", "product", "Returns carbon skeletons to glycolysis."],
+    ]),
+  },
+  {
+    id: "tca",
+    name: "TCA Cycle",
+    shortName: "TCA Cycle",
+    summary: "Acetyl groups are oxidized to CO₂ while reduced electron carriers are collected.",
+    terms: makeTerms([
+      ["Acetyl-CoA", "substrate", "A two-carbon acetyl group enters the cycle."],
+      ["Citrate synthase", "enzyme", "Condenses acetyl-CoA with oxaloacetate."],
+      ["Citrate", "substrate", "The first six-carbon intermediate of the cycle."],
+      ["Isocitrate dehydrogenase", "enzyme", "A regulated step that produces NADH and CO₂."],
+      ["α-Ketoglutarate", "substrate", "A five-carbon keto acid and amino acid precursor."],
+      ["Succinyl-CoA", "substrate", "Its thioester bond drives substrate-level phosphorylation."],
+      ["FADH₂", "carrier", "Carries electrons from succinate dehydrogenase."],
+      ["Oxaloacetate", "product", "Regenerated to accept another acetyl group."],
+    ]),
+  },
+  {
+    id: "oxphos",
+    name: "Oxidative Phosphorylation",
+    shortName: "Oxidative\nPhosphorylation",
+    summary: "Electron transfer pumps protons, whose return powers the synthesis of ATP.",
+    terms: makeTerms([
+      ["NADH", "substrate", "Donates two electrons to Complex I."],
+      ["Complex I", "enzyme", "Transfers electrons to ubiquinone and pumps protons."],
+      ["Ubiquinone", "carrier", "A mobile lipid-soluble electron carrier, also called CoQ."],
+      ["Complex III", "enzyme", "Passes electrons to cytochrome c and pumps protons."],
+      ["Cytochrome c", "carrier", "A small mobile protein carrying one electron at a time."],
+      ["Complex IV", "enzyme", "Reduces oxygen to water and pumps protons."],
+      ["Proton gradient", "carrier", "Stores potential energy across the inner membrane."],
+      ["ATP synthase", "product", "Lets protons return while phosphorylating ADP."],
+    ]),
+  },
+];
+
+const dashboardPositions = [
+  { top: "16%", left: "10%", rotate: -3.2 },
+  { top: "31%", left: "49%", rotate: 2.1 },
+  { top: "51%", left: "13%", rotate: 1.5 },
+  { top: "66%", left: "58%", rotate: -2.4 },
+  { top: "80%", left: "17%", rotate: 2.8 },
+];
+
+function scatterTerms(terms: Term[]): Term[] {
+  const positions = [...sharedPositions].sort(() => Math.random() - 0.5);
+  const shuffledTerms = [...terms].sort(() => Math.random() - 0.5);
+
+  return shuffledTerms.map((term, index) => ({
+    ...term,
+    x: positions[index][0] + (Math.random() * 6 - 3),
+    // keep magnets below the freezer strip where the pathway title sits
+    y: 18 + ((positions[index][1] - 9) / 64) * 58 + (Math.random() * 6 - 3),
+    rotate: Math.random() * 8 - 4,
+  }));
+}
+
+function FridgeDrawing() {
+  return (
+    <svg
+      className="fridge-drawing"
+      viewBox="0 0 670 720"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id="fridge-pen" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <g filter="url(#fridge-pen)">
+        <path className="pen-fill" d="M14 96C14 44 64 16 335 14C606 12 652 44 652 96L654 686C654 692 648 696 640 696L28 698C20 698 14 694 14 686Z" />
+        {/* body: drawn twice, slightly off, like a re-traced pen line */}
+        <path className="pen heavy" d="M14 96C14 44 64 16 335 14C606 12 652 44 652 96L654 686C654 692 648 696 640 696L28 698C20 698 14 694 14 686Z" />
+        <path className="pen thin" d="M19 100C20 52 70 24 332 21C596 19 647 50 646 100L648 683C648 689 643 691 636 691L31 692" />
+        {/* freezer / fridge door split */}
+        <path className="pen heavy" d="M15 86C180 90 420 82 653 87" />
+        <path className="pen thin" d="M17 93C200 96 430 90 651 94" />
+        {/* door gap on the right edge */}
+        <path className="pen thin" d="M626 100L628 676" />
+        {/* hinges */}
+        <path className="pen heavy" d="M14 120h18v26H14M14 600h18v26H14" />
+        <path className="pen heavy" d="M14 170h18v26H14" />
+        {/* freezer handle */}
+        <path className="pen heavy" d="M590 30c-7 0-9 3-9 9v22c0 6 2 9 9 9s9-3 9-9V39c0-6-2-9-9-9z" />
+        <path className="pen thin" d="M586 36v26" />
+        {/* fridge handle */}
+        <path className="pen heavy" d="M590 118c-8 0-10 4-10 10v176c0 7 3 10 10 10s10-3 10-10V128c0-6-2-10-10-10z" />
+        <path className="pen thin" d="M585 128v166" />
+        <path className="pen heavy" d="M600 140h14M600 292h14" />
+        {/* brand badge on the freezer */}
+        <path className="pen thin" d="M70 36h92c4 0 6 2 6 6v14c0 4-2 6-6 6H70c-4 0-6-2-6-6V42c0-4 2-6 6-6z" />
+        <path className="pen thin" d="M78 49h30M114 49h38" />
+        {/* feet / kick plate */}
+        <path className="pen heavy" d="M44 700v14h58v-14M568 698v14h58v-14" />
+        <path className="pen thin" d="M20 716C200 720 460 714 650 718" />
+        {/* hatching shade: right edge and under the freezer split */}
+        <path className="pen hatch" d="M636 130l-10 22M636 168l-10 22M636 206l-10 22M636 244l-10 22M636 282l-10 22M636 320l-10 22M636 358l-10 22M636 396l-10 22M636 434l-10 22M636 472l-10 22M636 510l-10 22M636 548l-10 22M636 586l-10 22M636 624l-10 22" />
+        <path className="pen hatch" d="M40 104l16-10M80 106l16-10M120 106l16-10M160 106l16-10M200 106l16-10M240 105l16-10M280 105l16-10M320 104l16-10M360 104l16-10M400 103l16-10" />
+        {/* shine strokes */}
+        <path className="pen thin" d="M42 220C40 300 40 380 44 460M54 240C52 300 52 350 55 400" />
+        {/* bottom shade */}
+        <path className="pen hatch" d="M50 672l14-8M84 674l14-8M118 674l14-8M152 674l14-8M186 674l14-8M220 674l14-8M254 674l14-8" />
+      </g>
+    </svg>
+  );
+}
+
+type Phase = "home" | "falling" | "zooming" | "open" | "closing";
+type Box = { left: number; top: number; width: number; height: number };
+type PlacedTerm = Term & { z: number; dx: number; dy: number };
+
+const FALL_MS = 1450;
+const ZOOM_MS = 850;
+const FRIDGE_TOP = 56;
+
+const fallDrift = [-34, 28, -18, 42, -26];
+const fallSpin = [-38, 52, -64, 44, -30];
+
+const motionMs = (ms: number) =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 40 : ms;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function expandedBox(): Box {
+  const height = window.innerHeight - FRIDGE_TOP - 8;
+  const width = Math.min(window.innerWidth * 0.985, height * 1.3);
+  return {
+    left: (window.innerWidth - width) / 2,
+    top: FRIDGE_TOP,
+    width,
+    height,
+  };
+}
+
+function Magnet({
+  pathway,
+  index,
+  onClick,
+}: {
+  pathway: Pathway;
+  index: number;
+  onClick: () => void;
+}) {
+  const position = dashboardPositions[index];
+  return (
+    <button
+      className="home-magnet"
+      style={
+        {
+          "--top": position.top,
+          "--left": position.left,
+          "--rotation": `${position.rotate}deg`,
+          "--i": index,
+          "--drift": `${fallDrift[index]}px`,
+          "--spin": `${fallSpin[index]}deg`,
+        } as CSSProperties
+      }
+      onClick={onClick}
+      aria-label={`Open ${pathway.name}`}
+    >
+      {pathway.name.split(" ").map((word, wordIndex) => (
+        <span key={`${word}-${wordIndex}`}>{word}</span>
+      ))}
+    </button>
+  );
+}
+
+function DraggableTerm({
+  term,
+  index,
+  flipped,
+  boundsRef,
+  onMove,
+  onRaise,
+  onFlip,
+  registerPort,
+  onPortDown,
+}: {
+  term: PlacedTerm;
+  index: number;
+  flipped: boolean;
+  boundsRef: RefObject<HTMLDivElement | null>;
+  onMove: (name: string, x: number, y: number) => void;
+  onRaise: (name: string) => void;
+  onFlip: (name: string) => void;
+  registerPort: (key: string, el: HTMLElement | null) => void;
+  onPortDown: (name: string, event: ReactPointerEvent<HTMLElement>) => void;
+}) {
+  const elementRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    offsetX: number;
+    offsetY: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const [held, setHeld] = useState(false);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const bounds = boundsRef.current?.getBoundingClientRect();
+    if (event.button !== 0 || !bounds) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      offsetX: event.clientX - bounds.left - (term.x / 100) * bounds.width,
+      offsetY: event.clientY - bounds.top - (term.y / 100) * bounds.height,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    setHeld(true);
+    onRaise(term.name);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const bounds = boundsRef.current?.getBoundingClientRect();
+    const element = elementRef.current;
+    if (!drag || !bounds || !element) return;
+
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return;
+      drag.moved = true;
+    }
+
+    const left = clamp(
+      event.clientX - bounds.left - drag.offsetX,
+      0,
+      Math.max(0, bounds.width - element.offsetWidth),
+    );
+    const top = clamp(
+      event.clientY - bounds.top - drag.offsetY,
+      0,
+      Math.max(0, bounds.height - element.offsetHeight),
+    );
+    onMove(term.name, (left / bounds.width) * 100, (top / bounds.height) * 100);
+  };
+
+  const release = (isCancel: boolean) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setHeld(false);
+    if (drag && !drag.moved && !isCancel) onFlip(term.name);
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onFlip(term.name);
+      return;
+    }
+    const step = 2;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault();
+      onMove(term.name, clamp(term.x + move[0], 0, 85), clamp(term.y + move[1], 0, 90));
+    }
+  };
+
+  return (
+    <div
+      ref={elementRef}
+      role="button"
+      tabIndex={0}
+      className={`term-position ${flipped ? "is-flipped" : ""} ${held ? "is-held" : ""}`}
+      style={
+        {
+          "--x": `${term.x}%`,
+          "--y": `${term.y}%`,
+          "--rotation": `${term.rotate}deg`,
+          "--i": index,
+          "--dx": `${term.dx}px`,
+          "--dy": `${term.dy}px`,
+          zIndex: flipped ? 999 : term.z,
+        } as CSSProperties
+      }
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={() => release(false)}
+      onPointerCancel={() => release(true)}
+      onKeyDown={handleKeyDown}
+      aria-pressed={flipped}
+      aria-label={`${term.name}. Drag to move, press Enter to ${flipped ? "hide" : "show"} details`}
+    >
+      <span className="term-inner">
+        <span className="term-face term-front">{term.name}</span>
+        <span className="term-face term-back">
+          <small>{term.kind}</small>
+          <strong>{term.name}</strong>
+          <span>{term.note}</span>
+        </span>
+      </span>
+      <span
+        ref={(el) => registerPort(`${term.name}|top`, el)}
+        className="term-port top"
+        onPointerDown={(event) => event.stopPropagation()}
+      />
+      <span
+        ref={(el) => registerPort(`${term.name}|bottom`, el)}
+        className="term-port bottom"
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          event.preventDefault();
+          onPortDown(term.name, event);
+        }}
+      />
+    </div>
+  );
+}
+
+type Link = { id: number; from: string; to: string };
+type Draft = { fixed: string; target: string | null };
+type Point = { x: number; y: number };
+
+const TIP_GAP = 6;
+
+function linkPaths(a: Point, b: Point) {
+  const dy = Math.max(46, Math.abs(b.y - a.y) * 0.5);
+  const tip = { x: b.x, y: b.y - TIP_GAP };
+  return {
+    tip,
+    main: `M${a.x} ${a.y}C${a.x} ${a.y + dy} ${b.x} ${b.y - dy} ${tip.x} ${tip.y}`,
+    ghost: `M${a.x + 1.4} ${a.y + 1}C${a.x - 5} ${a.y + dy + 4} ${b.x + 5} ${b.y - dy - 3} ${tip.x + 1.2} ${tip.y + 0.8}`,
+    arrow: `M${tip.x - 8} ${tip.y - 12}L${tip.x} ${tip.y + 1}L${tip.x + 7} ${tip.y - 13}`,
+  };
+}
+
+function setAttr(el: Element | undefined, name: string, value: string) {
+  if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+function paintLink(group: SVGGElement | null | undefined, a: Point | null, b: Point | null) {
+  if (!group) return;
+  if (!a || !b) {
+    group.style.display = "none";
+    return;
+  }
+  group.style.display = "";
+  const p = linkPaths(a, b);
+  const c = group.children;
+  setAttr(c[0], "d", p.ghost);
+  setAttr(c[1], "d", p.main);
+  setAttr(c[2], "d", p.arrow);
+  setAttr(c[3], "d", p.main);
+  setAttr(c[4], "cx", String(p.tip.x));
+  setAttr(c[4], "cy", String(p.tip.y - 4));
+}
+
+function Connections({
+  links,
+  hiddenId,
+  boundsRef,
+  portsRef,
+  draftRef,
+  pointerRef,
+  onDelete,
+  onGrabEnd,
+}: {
+  links: Link[];
+  hiddenId: number | null;
+  boundsRef: RefObject<HTMLDivElement | null>;
+  portsRef: RefObject<Map<string, HTMLElement>>;
+  draftRef: RefObject<Draft | null>;
+  pointerRef: RefObject<Point>;
+  onDelete: (id: number) => void;
+  onGrabEnd: (link: Link, event: ReactPointerEvent<SVGCircleElement>) => void;
+}) {
+  const groups = useRef(new Map<number, SVGGElement>());
+  const draftGroup = useRef<SVGGElement>(null);
+
+  // Lines are repainted every frame straight from the magnets' real on-screen port
+  // positions, so they follow drags, flips, resizes and the fly-in animation.
+  useEffect(() => {
+    let frame = 0;
+    let lastTarget: string | null = null;
+
+    const centerOf = (key: string, origin: DOMRect): Point | null => {
+      const el = portsRef.current.get(key);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top };
+    };
+
+    const tick = () => {
+      const bounds = boundsRef.current;
+      if (bounds) {
+        const origin = bounds.getBoundingClientRect();
+        const draft = draftRef.current;
+        const hit: { name: string | null; point: Point | null } = { name: null, point: null };
+
+        if (draft) {
+          const pointer = {
+            x: pointerRef.current.x - origin.left,
+            y: pointerRef.current.y - origin.top,
+          };
+          let best = 30;
+          portsRef.current.forEach((_el, key) => {
+            if (!key.endsWith("|top")) return;
+            const name = key.slice(0, -4);
+            if (name === draft.fixed) return;
+            const c = centerOf(key, origin);
+            if (!c) return;
+            const dist = Math.hypot(c.x - pointer.x, c.y - pointer.y);
+            if (dist < best) {
+              best = dist;
+              hit.name = name;
+              hit.point = c;
+            }
+          });
+          draft.target = hit.name;
+          paintLink(draftGroup.current, centerOf(`${draft.fixed}|bottom`, origin), hit.point ?? pointer);
+        } else if (draftGroup.current) {
+          draftGroup.current.style.display = "none";
+        }
+
+        if (hit.name !== lastTarget) {
+          portsRef.current.forEach((el, key) =>
+            el.classList.toggle("is-target", hit.name !== null && key === `${hit.name}|top`),
+          );
+          lastTarget = hit.name;
+        }
+
+        groups.current.forEach((group) => {
+          paintLink(
+            group,
+            centerOf(`${group.dataset.from}|bottom`, origin),
+            centerOf(`${group.dataset.to}|top`, origin),
+          );
+        });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [boundsRef, portsRef, draftRef, pointerRef]);
+
+  return (
+    <svg className="link-layer" aria-hidden="true">
+      <defs>
+        <filter id="link-pen" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <g filter="url(#link-pen)">
+        {links
+          .filter((link) => link.id !== hiddenId)
+          .map((link) => (
+            <g
+              key={link.id}
+              className="link"
+              data-from={link.from}
+              data-to={link.to}
+              ref={(el) => {
+                if (el) groups.current.set(link.id, el);
+                else groups.current.delete(link.id);
+              }}
+            >
+              <path className="link-ghost" />
+              <path className="link-main" />
+              <path className="link-arrow" />
+              <path className="link-hit" onDoubleClick={() => onDelete(link.id)}>
+                <title>double-click to remove</title>
+              </path>
+              <circle
+                className="link-handle"
+                r="10"
+                onPointerDown={(event) => onGrabEnd(link, event)}
+                onDoubleClick={() => onDelete(link.id)}
+              />
+            </g>
+          ))}
+        <g ref={draftGroup} className="link is-draft" style={{ display: "none" }}>
+          <path className="link-ghost" />
+          <path className="link-main" />
+          <path className="link-arrow" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export default function App() {
+  const [selected, setSelected] = useState<Pathway | null>(null);
+  const [phase, setPhase] = useState<Phase>("home");
+  const [box, setBox] = useState<Box | null>(null);
+  const [placed, setPlaced] = useState<PlacedTerm[]>([]);
+  const [flipped, setFlipped] = useState<string | null>(null);
+
+  const slotRef = useRef<HTMLDivElement>(null);
+  const fridgeRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+  const zCounter = useRef(20);
+
+  const [links, setLinks] = useState<Link[]>([]);
+  const [hiddenLinkId, setHiddenLinkId] = useState<number | null>(null);
+  const [linking, setLinking] = useState(false);
+  const portsRef = useRef(new Map<string, HTMLElement>());
+  const draftRef = useRef<Draft | null>(null);
+  const pointerRef = useRef<Point>({ x: 0, y: 0 });
+  const dragAbort = useRef<AbortController | null>(null);
+  const linkCounter = useRef(0);
+
+  const registerPort = useCallback((key: string, el: HTMLElement | null) => {
+    if (el) portsRef.current.set(key, el);
+    else portsRef.current.delete(key);
+  }, []);
+
+  const cancelLinkDrag = useCallback(() => {
+    dragAbort.current?.abort();
+    dragAbort.current = null;
+    draftRef.current = null;
+    setHiddenLinkId(null);
+    setLinking(false);
+  }, []);
+
+  // Drag the arrow end of a line: either a brand-new line pulled from a bottom dot,
+  // or an existing line whose arrow end is being moved to a different top dot.
+  const startLinkDrag = (
+    fixed: string,
+    event: { clientX: number; clientY: number },
+    linkId: number | null,
+    immediate: boolean,
+  ) => {
+    dragAbort.current?.abort();
+    const controller = new AbortController();
+    dragAbort.current = controller;
+    const origin = { x: event.clientX, y: event.clientY };
+    pointerRef.current = origin;
+    let active = false;
+
+    const activate = () => {
+      active = true;
+      draftRef.current = { fixed, target: null };
+      if (linkId !== null) setHiddenLinkId(linkId);
+      setLinking(true);
+    };
+    if (immediate) activate();
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        pointerRef.current = { x: e.clientX, y: e.clientY };
+        if (!active && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 4) activate();
+      },
+      { signal: controller.signal },
+    );
+
+    const finish = (commit: boolean) => {
+      const target = draftRef.current?.target ?? null;
+      cancelLinkDrag();
+      if (!active || !commit || !target) return;
+      setLinks((current) => {
+        if (current.some((l) => l.id !== linkId && l.from === fixed && l.to === target)) {
+          return linkId === null ? current : current.filter((l) => l.id !== linkId);
+        }
+        if (linkId === null) {
+          linkCounter.current += 1;
+          return [...current, { id: linkCounter.current, from: fixed, to: target }];
+        }
+        return current.map((l) => (l.id === linkId ? { ...l, to: target } : l));
+      });
+    };
+    window.addEventListener("pointerup", () => finish(true), { signal: controller.signal });
+    window.addEventListener("pointercancel", () => finish(false), { signal: controller.signal });
+  };
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  // The fridge fills the screen while a pathway is open, so lock page scroll.
+  useEffect(() => {
+    document.body.style.overflow = phase === "home" ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [phase]);
+
+  const openPathway = (pathway: Pathway) => {
+    if (phase !== "home") return;
+    setSelected(pathway);
+    setFlipped(null);
+    setPhase("falling");
+
+    // 1) magnets fall  2) fridge zooms to fill the screen  3) term magnets scatter in
+    later(() => {
+      const slot = slotRef.current?.getBoundingClientRect();
+      if (!slot) return;
+      setBox({ left: slot.left, top: slot.top, width: slot.width, height: slot.height });
+      setPhase("zooming");
+      requestAnimationFrame(() => requestAnimationFrame(() => setBox(expandedBox())));
+
+      later(() => {
+        const fridge = fridgeRef.current?.getBoundingClientRect();
+        const width = fridge?.width ?? 800;
+        const height = fridge?.height ?? 800;
+        setPlaced(
+          scatterTerms(pathway.terms).map((term, index) => ({
+            ...term,
+            z: 20 + index,
+            dx: width * 0.4 - (term.x / 100) * width,
+            dy: height * 0.35 - (term.y / 100) * height,
+          })),
+        );
+        setPhase("open");
+      }, motionMs(ZOOM_MS + 60));
+    }, motionMs(FALL_MS));
+  };
+
+  const goBack = useCallback(() => {
+    cancelLinkDrag();
+    setFlipped(null);
+    setPhase("closing");
+    later(() => {
+      const slot = slotRef.current?.getBoundingClientRect();
+      if (slot) setBox({ left: slot.left, top: slot.top, width: slot.width, height: slot.height });
+      later(() => {
+        setPhase("home");
+        setSelected(null);
+        setBox(null);
+        setPlaced([]);
+        setLinks([]);
+      }, motionMs(ZOOM_MS + 60));
+    }, motionMs(260));
+  }, [later, cancelLinkDrag]);
+
+  useEffect(() => {
+    if (phase !== "open") return;
+    const handleResize = () => setBox(expandedBox());
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") goBack();
+    };
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [phase, goBack]);
+
+  const moveTerm = (name: string, x: number, y: number) =>
+    setPlaced((current) => current.map((t) => (t.name === name ? { ...t, x, y } : t)));
+
+  const raiseTerm = (name: string) => {
+    zCounter.current += 1;
+    const z = zCounter.current;
+    setPlaced((current) => current.map((t) => (t.name === name ? { ...t, z } : t)));
+  };
+
+  const floating = phase === "zooming" || phase === "open" || phase === "closing";
+  const introAway = phase === "falling" || phase === "zooming" || phase === "open";
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <main className="page-shell">
+        <section className="home-layout">
+          <div className={`intro ${introAway ? "is-away" : ""}`}>
+            <h1>
+              Welcome to
+              <br />
+              <span className="strike-word">metabolic</span> magnetic
+              <br />
+              pathways
+            </h1>
+            <p className="intro-copy">
+              Choose a pathway from the fridge.
+              <br />
+              Tap any magnet to begin.
+            </p>
+            <div className="scribble-arrow" aria-hidden="true">
+              <span>pick one</span>
+              <svg viewBox="0 0 150 82">
+                <path d="M6 12c25 4 49 10 73 27 18 12 29 24 48 27" />
+                <path d="m112 51 18 16-23 5" />
+              </svg>
+            </div>
+          </div>
 
-      <div className="ticks"></div>
+          <div className="fridge-wrap">
+            <div className="fridge-slot" ref={slotRef}>
+              <div
+                ref={fridgeRef}
+                className={[
+                  "fridge",
+                  phase === "falling" && "is-falling",
+                  floating && "is-floating",
+                  (phase === "zooming" || phase === "closing") && "is-animating",
+                  phase === "closing" && "is-closing",
+                  linking && "is-linking",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={floating && box ? box : undefined}
+                aria-label="Pathway refrigerator"
+              >
+                <FridgeDrawing />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+                {(phase === "home" || phase === "falling") &&
+                  pathways.map((pathway, index) => (
+                    <Magnet
+                      key={pathway.id}
+                      pathway={pathway}
+                      index={index}
+                      onClick={() => openPathway(pathway)}
+                    />
+                  ))}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+                {(phase === "open" || phase === "closing") && selected && (
+                  <>
+                    <div className="fridge-heading">
+                      <h1>{selected.name}</h1>
+                    </div>
+                    {placed.map((term, index) => (
+                      <DraggableTerm
+                        key={term.name}
+                        term={term}
+                        index={index}
+                        flipped={flipped === term.name}
+                        boundsRef={fridgeRef}
+                        onMove={moveTerm}
+                        onRaise={raiseTerm}
+                        onFlip={(name) => setFlipped((current) => (current === name ? null : name))}
+                        registerPort={registerPort}
+                        onPortDown={(name, event) => startLinkDrag(name, event, null, true)}
+                      />
+                    ))}
+                    <Connections
+                      links={links}
+                      hiddenId={hiddenLinkId}
+                      boundsRef={fridgeRef}
+                      portsRef={portsRef}
+                      draftRef={draftRef}
+                      pointerRef={pointerRef}
+                      onDelete={(id) => setLinks((current) => current.filter((l) => l.id !== id))}
+                      onGrabEnd={(link, event) => {
+                        event.stopPropagation();
+                        startLinkDrag(link.from, event, link.id, false);
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {phase === "open" && selected && (
+        <div className="top-bar">
+          <button className="back-magnet" onClick={goBack}>
+            <span aria-hidden="true">←</span> back to fridge
+          </button>
+        </div>
+      )}
     </>
-  )
+  );
 }
-
-export default App
