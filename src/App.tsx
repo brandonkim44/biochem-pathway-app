@@ -9,136 +9,7 @@ import {
   type RefObject,
 } from "react";
 
-type Term = {
-  name: string;
-  kind: "substrate" | "enzyme" | "product" | "carrier";
-  note: string;
-  x: number;
-  y: number;
-  rotate: number;
-};
-
-type Pathway = {
-  id: string;
-  name: string;
-  shortName: string;
-  summary: string;
-  terms: Term[];
-};
-
-const sharedPositions = [
-  [10, 14, -2.4],
-  [42, 9, 1.7],
-  [69, 21, -1.1],
-  [25, 39, 2.2],
-  [57, 47, -2.8],
-  [12, 68, 1.2],
-  [44, 73, -1.4],
-  [74, 66, 2.6],
-] as const;
-
-function makeTerms(items: Array<[string, Term["kind"], string]>): Term[] {
-  return items.map(([name, kind, note], index) => ({
-    name,
-    kind,
-    note,
-    x: sharedPositions[index][0],
-    y: sharedPositions[index][1],
-    rotate: sharedPositions[index][2],
-  }));
-}
-
-const pathways: Pathway[] = [
-  {
-    id: "glycolysis",
-    name: "Glycolysis",
-    shortName: "Glycolysis",
-    summary: "Glucose is split into pyruvate, capturing a little energy along the way.",
-    terms: makeTerms([
-      ["Glucose", "substrate", "A six-carbon sugar and the starting fuel."],
-      ["Hexokinase", "enzyme", "Traps glucose in the cell using one ATP."],
-      [
-        "Fructose 1,6-bisphosphate",
-        "substrate",
-        "The committed, activated six-carbon intermediate.",
-      ],
-      ["Aldolase", "enzyme", "Splits the six-carbon sugar into two trioses."],
-      ["NADH", "carrier", "Carries high-energy electrons to other reactions."],
-      ["Phosphoenolpyruvate", "substrate", "A high-energy phosphate donor, often called PEP."],
-      ["Pyruvate kinase", "enzyme", "Makes ATP in the final irreversible step."],
-      ["2 Pyruvate", "product", "Three-carbon end products of glycolysis."],
-    ]),
-  },
-  {
-    id: "gluconeogenesis",
-    name: "Gluconeogenesis",
-    shortName: "Gluconeogenesis",
-    summary:
-      "The liver builds new glucose during fasting by bypassing irreversible glycolytic steps.",
-    terms: makeTerms([
-      ["Pyruvate", "substrate", "A three-carbon precursor for new glucose."],
-      ["Pyruvate carboxylase", "enzyme", "Uses ATP and biotin to form oxaloacetate."],
-      [
-        "Oxaloacetate",
-        "substrate",
-        "A four-carbon intermediate that cannot cross the inner mitochondrial membrane.",
-      ],
-      ["PEP carboxykinase", "enzyme", "Uses GTP to make phosphoenolpyruvate."],
-      ["Fructose 1,6-bisphosphate", "substrate", "A key branch point shared with glycolysis."],
-      ["Fructose 1,6-bisphosphatase", "enzyme", "Performs a major regulated bypass step."],
-      ["Glucose 6-phosphatase", "enzyme", "Removes the final phosphate in the ER."],
-      ["Glucose", "product", "Released to help maintain blood glucose."],
-    ]),
-  },
-  {
-    id: "ppp",
-    name: "Pentose Phosphate Pathway",
-    shortName: "Pentose Phosphate",
-    summary: "A flexible side route that supplies reducing power and sugars for nucleotides.",
-    terms: makeTerms([
-      ["Glucose 6-phosphate", "substrate", "The glycolytic intermediate that enters the pathway."],
-      ["G6P dehydrogenase", "enzyme", "The rate-limiting enzyme of the oxidative phase."],
-      ["6-Phosphogluconate", "substrate", "An oxidative-phase intermediate."],
-      ["NADPH", "carrier", "Provides reducing power for synthesis and antioxidant defense."],
-      ["Ribulose 5-phosphate", "product", "The oxidative phase’s five-carbon product."],
-      ["Ribose 5-phosphate", "product", "A sugar needed to build nucleotides."],
-      ["Transketolase", "enzyme", "Moves two-carbon units; requires thiamine pyrophosphate."],
-      ["Fructose 6-phosphate", "product", "Returns carbon skeletons to glycolysis."],
-    ]),
-  },
-  {
-    id: "tca",
-    name: "TCA Cycle",
-    shortName: "TCA Cycle",
-    summary: "Acetyl groups are oxidized to CO₂ while reduced electron carriers are collected.",
-    terms: makeTerms([
-      ["Acetyl-CoA", "substrate", "A two-carbon acetyl group enters the cycle."],
-      ["Citrate synthase", "enzyme", "Condenses acetyl-CoA with oxaloacetate."],
-      ["Citrate", "substrate", "The first six-carbon intermediate of the cycle."],
-      ["Isocitrate dehydrogenase", "enzyme", "A regulated step that produces NADH and CO₂."],
-      ["α-Ketoglutarate", "substrate", "A five-carbon keto acid and amino acid precursor."],
-      ["Succinyl-CoA", "substrate", "Its thioester bond drives substrate-level phosphorylation."],
-      ["FADH₂", "carrier", "Carries electrons from succinate dehydrogenase."],
-      ["Oxaloacetate", "product", "Regenerated to accept another acetyl group."],
-    ]),
-  },
-  {
-    id: "oxphos",
-    name: "Oxidative Phosphorylation",
-    shortName: "Oxidative\nPhosphorylation",
-    summary: "Electron transfer pumps protons, whose return powers the synthesis of ATP.",
-    terms: makeTerms([
-      ["NADH", "substrate", "Donates two electrons to Complex I."],
-      ["Complex I", "enzyme", "Transfers electrons to ubiquinone and pumps protons."],
-      ["Ubiquinone", "carrier", "A mobile lipid-soluble electron carrier, also called CoQ."],
-      ["Complex III", "enzyme", "Passes electrons to cytochrome c and pumps protons."],
-      ["Cytochrome c", "carrier", "A small mobile protein carrying one electron at a time."],
-      ["Complex IV", "enzyme", "Reduces oxygen to water and pumps protons."],
-      ["Proton gradient", "carrier", "Stores potential energy across the inner membrane."],
-      ["ATP synthase", "product", "Lets protons return while phosphorylating ADP."],
-    ]),
-  },
-];
+import { correctLinks, pathways, sharedPositions, type Pathway, type Term } from "./pathways";
 
 const dashboardPositions = [
   { top: "16%", left: "10%", rotate: -3.2 },
@@ -277,6 +148,7 @@ function DraggableTerm({
   term,
   index,
   flipped,
+  wrong,
   boundsRef,
   onMove,
   onRaise,
@@ -287,6 +159,7 @@ function DraggableTerm({
   term: PlacedTerm;
   index: number;
   flipped: boolean;
+  wrong: boolean;
   boundsRef: RefObject<HTMLDivElement | null>;
   onMove: (name: string, x: number, y: number) => void;
   onRaise: (name: string) => void;
@@ -375,7 +248,8 @@ function DraggableTerm({
       ref={elementRef}
       role="button"
       tabIndex={0}
-      className={`term-position ${flipped ? "is-flipped" : ""} ${held ? "is-held" : ""}`}
+      data-name={term.name}
+      className={`term-position ${flipped ? "is-flipped" : ""} ${held ? "is-held" : ""} ${wrong ? "is-wrong" : ""}`}
       style={
         {
           "--x": `${term.x}%`,
@@ -462,6 +336,7 @@ function paintLink(group: SVGGElement | null | undefined, a: Point | null, b: Po
 function Connections({
   links,
   hiddenId,
+  wrongIds,
   boundsRef,
   portsRef,
   draftRef,
@@ -471,6 +346,7 @@ function Connections({
 }: {
   links: Link[];
   hiddenId: number | null;
+  wrongIds: ReadonlySet<number>;
   boundsRef: RefObject<HTMLDivElement | null>;
   portsRef: RefObject<Map<string, HTMLElement>>;
   draftRef: RefObject<Draft | null>;
@@ -562,7 +438,8 @@ function Connections({
           .map((link) => (
             <g
               key={link.id}
-              className="link"
+              className={`link ${wrongIds.has(link.id) ? "is-wrong" : ""}`}
+              data-id={link.id}
               data-from={link.from}
               data-to={link.to}
               ref={(el) => {
@@ -614,6 +491,14 @@ export default function App() {
   const pointerRef = useRef<Point>({ x: 0, y: 0 });
   const dragAbort = useRef<AbortController | null>(null);
   const linkCounter = useRef(0);
+
+  const [check, setCheck] = useState<{
+    sig: string;
+    status: "empty" | "wrong" | "missing" | "ok";
+    message: string;
+    wrongIds: number[];
+    wrongNames: string[];
+  } | null>(null);
 
   const registerPort = useCallback((key: string, el: HTMLElement | null) => {
     if (el) portsRef.current.set(key, el);
@@ -669,6 +554,7 @@ export default function App() {
           return linkId === null ? current : current.filter((l) => l.id !== linkId);
         }
         if (linkId === null) {
+          if (current.some((l) => l.from === fixed)) return current;
           linkCounter.current += 1;
           return [...current, { id: linkCounter.current, from: fixed, to: target }];
         }
@@ -730,6 +616,7 @@ export default function App() {
   const goBack = useCallback(() => {
     cancelLinkDrag();
     setFlipped(null);
+    setCheck(null);
     setPhase("closing");
     later(() => {
       const slot = slotRef.current?.getBoundingClientRect();
@@ -765,6 +652,77 @@ export default function App() {
     zCounter.current += 1;
     const z = zCounter.current;
     setPlaced((current) => current.map((t) => (t.name === name ? { ...t, z } : t)));
+  };
+
+  // A check result only applies to the exact set of arrows it was run on, so any change
+  // to the arrows clears the red highlighting and the message.
+  const linkSig = links.map((l) => `${l.id}:${l.from}>${l.to}`).join("|");
+  const activeCheck = check && check.sig === linkSig ? check : null;
+  const wrongIds = new Set(activeCheck?.wrongIds ?? []);
+  const wrongNames = new Set(activeCheck?.wrongNames ?? []);
+
+  const handleClear = () => {
+    cancelLinkDrag();
+    setLinks([]);
+    setCheck(null);
+  };
+
+  const handleCheck = () => {
+    if (!selected) return;
+    const pairKey = (from: string, to: string) => `${from}>${to}`;
+    const correct = correctLinks(selected);
+    const correctSet = new Set(correct.map(([from, to]) => pairKey(from, to)));
+    const drawn = new Set(links.map((l) => pairKey(l.from, l.to)));
+    const wrongLinks = links.filter((l) => !correctSet.has(pairKey(l.from, l.to)));
+    const missing = correct.filter(([from, to]) => !drawn.has(pairKey(from, to))).length;
+    const plural = (n: number) => (n === 1 ? "" : "s");
+
+    let status: "empty" | "wrong" | "missing" | "ok" = "ok";
+    let message = "perfect! the pathway is complete ✓";
+    if (links.length === 0) {
+      status = "empty";
+      message = "connect the magnets with arrows first";
+    } else if (wrongLinks.length > 0) {
+      status = "wrong";
+      message = `${wrongLinks.length} arrow${plural(wrongLinks.length)} wrong — check the direction`;
+    } else if (missing > 0) {
+      status = "missing";
+      message = `all correct so far — ${missing} arrow${plural(missing)} still missing`;
+    }
+
+    setCheck({
+      sig: linkSig,
+      status,
+      message,
+      wrongIds: wrongLinks.map((l) => l.id),
+      wrongNames: [...new Set(wrongLinks.flatMap((l) => [l.from, l.to]))],
+    });
+
+    const root = fridgeRef.current;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!root || wrongLinks.length === 0 || reduceMotion) return;
+    const offsets = [
+      [0, 0],
+      [-4, 1],
+      [4, -1],
+      [-3, 1],
+      [3, 0],
+      [-2, 0],
+      [0, 0],
+    ];
+    const ids = new Set(wrongLinks.map((l) => String(l.id)));
+    const names = new Set(wrongLinks.flatMap((l) => [l.from, l.to]));
+    const timing = { duration: 520, easing: "ease-in-out" };
+    root.querySelectorAll<SVGGElement>(".link[data-id]").forEach((el) => {
+      if (ids.has(el.dataset.id ?? "")) {
+        el.animate(offsets.map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })), timing);
+      }
+    });
+    root.querySelectorAll<HTMLElement>(".term-position").forEach((el) => {
+      if (names.has(el.dataset.name ?? "")) {
+        el.animate(offsets.map(([x, y]) => ({ translate: `${x}px ${y}px` })), timing);
+      }
+    });
   };
 
   const floating = phase === "zooming" || phase === "open" || phase === "closing";
@@ -836,17 +794,24 @@ export default function App() {
                         term={term}
                         index={index}
                         flipped={flipped === term.name}
+                        wrong={wrongNames.has(term.name)}
                         boundsRef={fridgeRef}
                         onMove={moveTerm}
                         onRaise={raiseTerm}
                         onFlip={(name) => setFlipped((current) => (current === name ? null : name))}
                         registerPort={registerPort}
-                        onPortDown={(name, event) => startLinkDrag(name, event, null, true)}
+                        onPortDown={(name, event) => {
+                          // Each bottom dot holds one arrow. Pressing a dot that already has one
+                          // picks that arrow up so its direction can be changed instead.
+                          const existing = links.find((l) => l.from === name);
+                          startLinkDrag(name, event, existing ? existing.id : null, true);
+                        }}
                       />
                     ))}
                     <Connections
                       links={links}
                       hiddenId={hiddenLinkId}
+                      wrongIds={wrongIds}
                       boundsRef={fridgeRef}
                       portsRef={portsRef}
                       draftRef={draftRef}
@@ -870,6 +835,21 @@ export default function App() {
           <button className="back-magnet" onClick={goBack}>
             <span aria-hidden="true">←</span> back to fridge
           </button>
+          <button className="back-magnet check-magnet" onClick={handleCheck}>
+            check
+          </button>
+          <button
+            className="back-magnet check-magnet clear-magnet"
+            onClick={handleClear}
+            disabled={links.length === 0}
+          >
+            clear all
+          </button>
+          {activeCheck && (
+            <p className={`check-note is-${activeCheck.status}`} role="status">
+              {activeCheck.message}
+            </p>
+          )}
         </div>
       )}
     </>

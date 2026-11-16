@@ -2,6 +2,7 @@
 @import "tailwindcss";
 
 :root {
+  --wrong: #d11a2a;
   --ink: #1a1208;
   --paper: #ffffff;
 }
@@ -333,6 +334,7 @@
 }
 
 .top-bar {
+  gap: 14px;
   position: fixed;
   top: 0;
   right: 0;
@@ -365,6 +367,40 @@
   font-style: italic;
   transform: rotate(-1deg);
   transition: transform 150ms ease;
+}
+
+.check-magnet {
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transform: rotate(1deg);
+}
+
+.clear-magnet {
+  font-weight: 500;
+  transform: rotate(-0.8deg);
+}
+
+.clear-magnet:disabled {
+  cursor: default;
+  opacity: 0.4;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.clear-magnet:disabled:hover {
+  transform: rotate(-0.8deg);
+}
+
+.check-note {
+  margin: 0 0 0 6px;
+  font-family: "Caveat", cursive;
+  font-size: 24px;
+  line-height: 1;
+  animation: fade-in 300ms ease both;
+}
+
+.check-note.is-wrong {
+  color: var(--wrong);
 }
 
 .back-magnet:hover {
@@ -481,6 +517,25 @@
   opacity: 0.75;
 }
 
+.link.is-wrong .link-main,
+.link.is-wrong .link-ghost,
+.link.is-wrong .link-arrow {
+  stroke: var(--wrong);
+}
+
+.term-position.is-wrong .term-face {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+.term-position.is-wrong .term-face::before {
+  border-color: var(--wrong);
+}
+
+.term-position.is-wrong .term-port {
+  background: var(--wrong);
+}
+
 .fridge.is-closing .link-layer {
   opacity: 0;
   transition: opacity 240ms ease;
@@ -545,6 +600,12 @@
 
 .is-flipped .term-inner {
   transform: rotateY(180deg);
+}
+
+/* Once flipped, the back face sets the card's height so the bottom dot sits on its edge. */
+.is-flipped .term-back {
+  position: relative;
+  inset: auto;
 }
 
 .term-face {
