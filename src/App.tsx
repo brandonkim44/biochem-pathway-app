@@ -19,8 +19,27 @@ const dashboardPositions = [
   { top: "80%", left: "17%", rotate: 2.8 },
 ];
 
+// Larger pathways (more magnets than preset spots) are laid out on a jittered grid.
+function gridPositions(count: number): Array<readonly [number, number, number]> {
+  const cols = Math.ceil(Math.sqrt(count * 1.4));
+  const rows = Math.ceil(count / cols);
+  const cells: Array<readonly [number, number, number]> = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      cells.push([
+        3 + (col / cols) * 76,
+        // sharedPositions' y range (9-73) is remapped by scatterTerms below
+        9 + (row / rows) * 64,
+        0,
+      ] as const);
+    }
+  }
+  return cells;
+}
+
 function scatterTerms(terms: Term[]): Term[] {
-  const positions = [...sharedPositions].sort(() => Math.random() - 0.5);
+  const source = terms.length > sharedPositions.length ? gridPositions(terms.length) : sharedPositions;
+  const positions = [...source].sort(() => Math.random() - 0.5);
   const shuffledTerms = [...terms].sort(() => Math.random() - 0.5);
 
   return shuffledTerms.map((term, index) => ({
@@ -102,7 +121,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 function expandedBox(): Box {
   const height = window.innerHeight - FRIDGE_TOP - 8;
-  const width = Math.min(window.innerWidth * 0.985, height * 1.3);
+  const width = window.innerWidth * 0.985;
   return {
     left: (window.innerWidth - width) / 2,
     top: FRIDGE_TOP,
@@ -249,7 +268,7 @@ function DraggableTerm({
       role="button"
       tabIndex={0}
       data-name={term.name}
-      className={`term-position ${flipped ? "is-flipped" : ""} ${held ? "is-held" : ""} ${wrong ? "is-wrong" : ""}`}
+      className={`term-position ${flipped ? "is-flipped" : ""} ${held ? "is-held" : ""} ${wrong ? "is-wrong" : ""} ${term.shape === "oval" ? "is-oval" : ""}`}
       style={
         {
           "--x": `${term.x}%`,
@@ -270,7 +289,7 @@ function DraggableTerm({
       aria-label={`${term.name}. Drag to move, press Enter to ${flipped ? "hide" : "show"} details`}
     >
       <span className="term-inner">
-        <span className="term-face term-front">{term.name}</span>
+        <span className="term-face term-front">{term.label ?? term.name}</span>
         <span className="term-face term-back">
           <small>{term.kind}</small>
           <strong>{term.name}</strong>
@@ -337,6 +356,7 @@ function Connections({
   links,
   hiddenId,
   wrongIds,
+  rightIds,
   boundsRef,
   portsRef,
   draftRef,
@@ -347,6 +367,7 @@ function Connections({
   links: Link[];
   hiddenId: number | null;
   wrongIds: ReadonlySet<number>;
+  rightIds: ReadonlySet<number>;
   boundsRef: RefObject<HTMLDivElement | null>;
   portsRef: RefObject<Map<string, HTMLElement>>;
   draftRef: RefObject<Draft | null>;
@@ -438,7 +459,7 @@ function Connections({
           .map((link) => (
             <g
               key={link.id}
-              className={`link ${wrongIds.has(link.id) ? "is-wrong" : ""}`}
+              className={`link ${wrongIds.has(link.id) ? "is-wrong" : ""} ${rightIds.has(link.id) ? "is-right" : ""}`}
               data-id={link.id}
               data-from={link.from}
               data-to={link.to}
@@ -476,7 +497,7 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>("home");
   const [box, setBox] = useState<Box | null>(null);
   const [placed, setPlaced] = useState<PlacedTerm[]>([]);
-  const [flipped, setFlipped] = useState<string | null>(null);
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
 
   const slotRef = useRef<HTMLDivElement>(null);
   const fridgeRef = useRef<HTMLDivElement>(null);
@@ -497,8 +518,10 @@ export default function App() {
     status: "empty" | "wrong" | "missing" | "ok";
     message: string;
     wrongIds: number[];
+    rightIds: number[];
     wrongNames: string[];
   } | null>(null);
+  const colorTimer = useRef<number | undefined>(undefined);
 
   const registerPort = useCallback((key: string, el: HTMLElement | null) => {
     if (el) portsRef.current.set(key, el);
@@ -550,11 +573,14 @@ export default function App() {
       cancelLinkDrag();
       if (!active || !commit || !target) return;
       setLinks((current) => {
+        // Never allow two arrows between the same bottom dot and top dot.
         if (current.some((l) => l.id !== linkId && l.from === fixed && l.to === target)) {
           return linkId === null ? current : current.filter((l) => l.id !== linkId);
         }
+        if (linkId !== null && current.some((l) => l.id === linkId && l.from === fixed && l.to === target)) {
+          return current;
+        }
         if (linkId === null) {
-          if (current.some((l) => l.from === fixed)) return current;
           linkCounter.current += 1;
           return [...current, { id: linkCounter.current, from: fixed, to: target }];
         }
@@ -571,7 +597,10 @@ export default function App() {
 
   useEffect(() => {
     const pending = timers.current;
-    return () => pending.forEach((id) => window.clearTimeout(id));
+    return () => {
+      pending.forEach((id) => window.clearTimeout(id));
+      window.clearTimeout(colorTimer.current);
+    };
   }, []);
 
   // The fridge fills the screen while a pathway is open, so lock page scroll.
@@ -585,7 +614,7 @@ export default function App() {
   const openPathway = (pathway: Pathway) => {
     if (phase !== "home") return;
     setSelected(pathway);
-    setFlipped(null);
+    setFlipped(new Set());
     setPhase("falling");
 
     // 1) magnets fall  2) fridge zooms to fill the screen  3) term magnets scatter in
@@ -615,7 +644,7 @@ export default function App() {
 
   const goBack = useCallback(() => {
     cancelLinkDrag();
-    setFlipped(null);
+    setFlipped(new Set());
     setCheck(null);
     setPhase("closing");
     later(() => {
@@ -659,6 +688,7 @@ export default function App() {
   const linkSig = links.map((l) => `${l.id}:${l.from}>${l.to}`).join("|");
   const activeCheck = check && check.sig === linkSig ? check : null;
   const wrongIds = new Set(activeCheck?.wrongIds ?? []);
+  const rightIds = new Set(activeCheck?.rightIds ?? []);
   const wrongNames = new Set(activeCheck?.wrongNames ?? []);
 
   const handleClear = () => {
@@ -690,13 +720,25 @@ export default function App() {
       message = `all correct so far — ${missing} arrow${plural(missing)} still missing`;
     }
 
+    const sig = linkSig;
     setCheck({
-      sig: linkSig,
+      sig,
       status,
       message,
       wrongIds: wrongLinks.map((l) => l.id),
+      rightIds: links.filter((l) => correctSet.has(pairKey(l.from, l.to))).map((l) => l.id),
       wrongNames: [...new Set(wrongLinks.flatMap((l) => [l.from, l.to]))],
     });
+
+    // The red and green marks fade back to black after 5 seconds; the message stays.
+    window.clearTimeout(colorTimer.current);
+    colorTimer.current = window.setTimeout(() => {
+      setCheck((current) =>
+        current && current.sig === sig
+          ? { ...current, wrongIds: [], rightIds: [], wrongNames: [] }
+          : current,
+      );
+    }, 5000);
 
     const root = fridgeRef.current;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -793,18 +835,23 @@ export default function App() {
                         key={term.name}
                         term={term}
                         index={index}
-                        flipped={flipped === term.name}
+                        flipped={flipped.has(term.name)}
                         wrong={wrongNames.has(term.name)}
                         boundsRef={fridgeRef}
                         onMove={moveTerm}
                         onRaise={raiseTerm}
-                        onFlip={(name) => setFlipped((current) => (current === name ? null : name))}
+                        onFlip={(name) =>
+                          setFlipped((current) => {
+                            const next = new Set(current);
+                            if (!next.delete(name)) next.add(name);
+                            return next;
+                          })
+                        }
                         registerPort={registerPort}
                         onPortDown={(name, event) => {
-                          // Each bottom dot holds one arrow. Pressing a dot that already has one
-                          // picks that arrow up so its direction can be changed instead.
-                          const existing = links.find((l) => l.from === name);
-                          startLinkDrag(name, event, existing ? existing.id : null, true);
+                          // A bottom dot can start several arrows (e.g. aldolase makes two
+                          // products). Drag an arrow's end handle to re-aim an existing one.
+                          startLinkDrag(name, event, null, true);
                         }}
                       />
                     ))}
@@ -812,6 +859,7 @@ export default function App() {
                       links={links}
                       hiddenId={hiddenLinkId}
                       wrongIds={wrongIds}
+                      rightIds={rightIds}
                       boundsRef={fridgeRef}
                       portsRef={portsRef}
                       draftRef={draftRef}

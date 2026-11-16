@@ -3,6 +3,7 @@
 
 :root {
   --wrong: #d11a2a;
+  --right: #1f9d4d;
   --ink: #1a1208;
   --paper: #ffffff;
 }
@@ -517,6 +518,18 @@
   opacity: 0.75;
 }
 
+.link.is-right .link-main,
+.link.is-right .link-ghost,
+.link.is-right .link-arrow {
+  stroke: var(--right);
+}
+
+.link-main,
+.link-ghost,
+.link-arrow {
+  transition: stroke 400ms ease;
+}
+
 .link.is-wrong .link-main,
 .link.is-wrong .link-ghost,
 .link.is-wrong .link-arrow {
@@ -660,6 +673,48 @@
   font-size: 9.5px;
   font-style: italic;
   line-height: 1.3;
+}
+
+/* ---------- oval enzyme magnets ---------- */
+.term-position.is-oval {
+  width: clamp(88px, 8.5vw, 120px);
+  min-height: 42px;
+}
+
+.is-oval .term-inner {
+  min-height: 42px;
+}
+
+.is-oval .term-face {
+  padding: 4px 14px;
+  border-radius: 50%;
+}
+
+.is-oval .term-face::before {
+  border-radius: 50%;
+}
+
+.is-oval .term-front {
+  font-size: clamp(10px, 0.85vw, 12px);
+}
+
+.is-oval .term-front::after {
+  border-radius: 50%;
+}
+
+/* flipped: widen and use a softer rounded shape so the description fits */
+.term-position.is-oval.is-flipped {
+  width: clamp(176px, 16vw, 215px);
+}
+
+.is-oval .term-back {
+  min-height: 96px;
+  padding: 12px 20px;
+  border-radius: 38px / 32px;
+}
+
+.is-oval .term-back::before {
+  border-radius: 38px / 32px;
 }
 
 @media (max-width: 900px) {
