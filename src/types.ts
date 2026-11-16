@@ -1,0 +1,27 @@
+export type Term = {
+  name: string;
+  /** Shorter text shown on the front of the magnet (falls back to `name`). */
+  label?: string;
+  kind: "substrate" | "enzyme" | "product" | "carrier";
+  /** Small caption on the back of the magnet (falls back to `kind`). */
+  detail?: string;
+  /** Enzymes are drawn as smaller oval magnets. */
+  shape?: "rect" | "oval";
+  note: string;
+  x: number;
+  y: number;
+  rotate: number;
+};
+
+export type Pathway = {
+  id: string;
+  name: string;
+  shortName: string;
+  summary: string;
+  terms: Term[];
+  /**
+   * Explicit correct arrows as [from, to] term names. When omitted, `terms` is assumed
+   * to be written in pathway order and each term feeds the next one.
+   */
+  links?: Array<[string, string]>;
+};

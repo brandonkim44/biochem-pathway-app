@@ -291,7 +291,7 @@ function DraggableTerm({
       <span className="term-inner">
         <span className="term-face term-front">{term.label ?? term.name}</span>
         <span className="term-face term-back">
-          <small>{term.kind}</small>
+          <small>{term.detail ?? term.kind}</small>
           <strong>{term.name}</strong>
           <span>{term.note}</span>
         </span>
