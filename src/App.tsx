@@ -103,7 +103,7 @@ function FridgeDrawing() {
   );
 }
 
-type Phase = "home" | "falling" | "zooming" | "open" | "closing";
+type Phase = "home" | "falling" | "zooming" | "briefing" | "open" | "closing";
 type Box = { left: number; top: number; width: number; height: number };
 type PlacedTerm = Term & { z: number; dx: number; dy: number };
 
@@ -160,6 +160,50 @@ function Magnet({
         <span key={`${word}-${wordIndex}`}>{word}</span>
       ))}
     </button>
+  );
+}
+
+function HowToPlay({ onStart }: { onStart: () => void }) {
+  return (
+    <div className="how-to" role="dialog" aria-labelledby="how-to-title">
+      <h2 id="how-to-title">How to play</h2>
+      <ol>
+        <li>
+          <strong>Goal:</strong> rebuild the pathway by linking the magnets in the order the
+          reactions happen, from the first molecule to the last.
+        </li>
+        <li>
+          <strong>Read the shapes.</strong> A rectangle is a molecule (a substrate or a product).
+          An oval is the enzyme that converts one into the next, so a reaction reads
+          molecule → enzyme → molecule.
+        </li>
+        <li>
+          <strong>Drag</strong> magnets anywhere on the fridge to tidy them up.
+        </li>
+        <li>
+          <strong>Draw an arrow</strong> by dragging from the dot at the <em>bottom</em> of one
+          magnet to the dot at the <em>top</em> of the next. The arrow points the way the pathway
+          flows. Some magnets make several products or take several inputs, so a dot can have more
+          than one arrow.
+        </li>
+        <li>
+          <strong>Stuck?</strong> Click or tap a magnet to flip it and read what it does. Click it
+          again to flip it back. You can keep several flipped at once.
+        </li>
+        <li>
+          <strong>Fix a mistake:</strong> double-click an arrow to delete it (on a phone, just tap
+          it). Or drag the arrowhead to a different top dot.
+        </li>
+        <li>
+          <strong>Check your work</strong> any time: correct arrows turn green and wrong ones turn
+          red for a few seconds.
+        </li>
+      </ol>
+      <p className="how-to-luck">Good luck!</p>
+      <button className="back-magnet check-magnet start-magnet" onClick={onStart} autoFocus>
+        start
+      </button>
+    </div>
   );
 }
 
@@ -471,7 +515,14 @@ function Connections({
               <path className="link-ghost" />
               <path className="link-main" />
               <path className="link-arrow" />
-              <path className="link-hit" onDoubleClick={() => onDelete(link.id)}>
+              <path
+                className="link-hit"
+                onDoubleClick={() => onDelete(link.id)}
+                onClick={(event) => {
+                  // On a touch screen a single tap removes the arrow.
+                  if ((event.nativeEvent as PointerEvent).pointerType === "touch") onDelete(link.id);
+                }}
+              >
                 <title>double-click to remove</title>
               </path>
               <circle
@@ -617,7 +668,8 @@ export default function App() {
     setFlipped(new Set());
     setPhase("falling");
 
-    // 1) magnets fall  2) fridge zooms to fill the screen  3) term magnets scatter in
+    // 1) magnets fall  2) fridge zooms to fill the screen  3) the how-to-play card appears
+    // 4) pressing start scatters the term magnets in (see startPlaying)
     later(() => {
       const slot = slotRef.current?.getBoundingClientRect();
       if (!slot) return;
@@ -625,21 +677,24 @@ export default function App() {
       setPhase("zooming");
       requestAnimationFrame(() => requestAnimationFrame(() => setBox(expandedBox())));
 
-      later(() => {
-        const fridge = fridgeRef.current?.getBoundingClientRect();
-        const width = fridge?.width ?? 800;
-        const height = fridge?.height ?? 800;
-        setPlaced(
-          scatterTerms(pathway.terms).map((term, index) => ({
-            ...term,
-            z: 20 + index,
-            dx: width * 0.4 - (term.x / 100) * width,
-            dy: height * 0.35 - (term.y / 100) * height,
-          })),
-        );
-        setPhase("open");
-      }, motionMs(ZOOM_MS + 60));
+      later(() => setPhase("briefing"), motionMs(ZOOM_MS + 60));
     }, motionMs(FALL_MS));
+  };
+
+  const startPlaying = () => {
+    if (phase !== "briefing" || !selected) return;
+    const fridge = fridgeRef.current?.getBoundingClientRect();
+    const width = fridge?.width ?? 800;
+    const height = fridge?.height ?? 800;
+    setPlaced(
+      scatterTerms(selected.terms).map((term, index) => ({
+        ...term,
+        z: 20 + index,
+        dx: width * 0.4 - (term.x / 100) * width,
+        dy: height * 0.35 - (term.y / 100) * height,
+      })),
+    );
+    setPhase("open");
   };
 
   const goBack = useCallback(() => {
@@ -661,7 +716,7 @@ export default function App() {
   }, [later, cancelLinkDrag]);
 
   useEffect(() => {
-    if (phase !== "open") return;
+    if (phase !== "open" && phase !== "briefing") return;
     const handleResize = () => setBox(expandedBox());
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") goBack();
@@ -767,8 +822,10 @@ export default function App() {
     });
   };
 
-  const floating = phase === "zooming" || phase === "open" || phase === "closing";
-  const introAway = phase === "falling" || phase === "zooming" || phase === "open";
+  const floating =
+    phase === "zooming" || phase === "briefing" || phase === "open" || phase === "closing";
+  const introAway =
+    phase === "falling" || phase === "zooming" || phase === "briefing" || phase === "open";
 
   return (
     <>
@@ -825,11 +882,12 @@ export default function App() {
                     />
                   ))}
 
-                {(phase === "open" || phase === "closing") && selected && (
+                {(phase === "briefing" || phase === "open" || phase === "closing") && selected && (
                   <>
                     <div className="fridge-heading">
                       <h1>{selected.name}</h1>
                     </div>
+                    {phase === "briefing" && <HowToPlay onStart={startPlaying} />}
                     {placed.map((term, index) => (
                       <DraggableTerm
                         key={term.name}
@@ -878,21 +936,25 @@ export default function App() {
         </section>
       </main>
 
-      {phase === "open" && selected && (
+      {(phase === "briefing" || phase === "open") && selected && (
         <div className="top-bar">
           <button className="back-magnet" onClick={goBack}>
             <span aria-hidden="true">←</span> back to fridge
           </button>
-          <button className="back-magnet check-magnet" onClick={handleCheck}>
-            check
-          </button>
-          <button
-            className="back-magnet check-magnet clear-magnet"
-            onClick={handleClear}
-            disabled={links.length === 0}
-          >
-            clear all
-          </button>
+          {phase === "open" && (
+            <>
+              <button className="back-magnet check-magnet" onClick={handleCheck}>
+                check
+              </button>
+              <button
+                className="back-magnet check-magnet clear-magnet"
+                onClick={handleClear}
+                disabled={links.length === 0}
+              >
+                clear all
+              </button>
+            </>
+          )}
           {activeCheck && (
             <p className={`check-note is-${activeCheck.status}`} role="status">
               {activeCheck.message}
