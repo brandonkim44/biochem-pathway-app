@@ -170,33 +170,29 @@ function HowToPlay({ onStart }: { onStart: () => void }) {
       <ol>
         <li>
           <strong>Goal:</strong> rebuild the pathway by linking the magnets in the order the
-          reactions happen, from the first molecule to the last.
+          reactions happen.
         </li>
         <li>
-          <strong>Read the shapes.</strong> A rectangle is a molecule (a substrate or a product).
-          An oval is the enzyme that converts one into the next, so a reaction reads
-          molecule → enzyme → molecule.
+          <strong>Shapes matter.</strong> A rectangular magnet is a substrate or a product.
+          An oval magnet is an enzyme.
         </li>
         <li>
           <strong>Drag</strong> magnets anywhere on the fridge to tidy them up.
         </li>
         <li>
           <strong>Draw an arrow</strong> by dragging from the dot at the <em>bottom</em> of one
-          magnet to the dot at the <em>top</em> of the next. The arrow points the way the pathway
-          flows. Some magnets make several products or take several inputs, so a dot can have more
-          than one arrow.
+          magnet to the dot at the <em>top</em> of the next. Some magnets make several products or take several inputs, so a dot can have more
+          than one arrow!
         </li>
         <li>
-          <strong>Stuck?</strong> Click or tap a magnet to flip it and read what it does. Click it
-          again to flip it back. You can keep several flipped at once.
+          <strong>Stuck?</strong> Click or tap a magnet to flip it and read what it does - then flip it back.
         </li>
         <li>
           <strong>Fix a mistake:</strong> double-click an arrow to delete it (on a phone, just tap
           it). Or drag the arrowhead to a different top dot.
         </li>
         <li>
-          <strong>Check your work</strong> any time: correct arrows turn green and wrong ones turn
-          red for a few seconds.
+          <strong>Check your work or clear all the arrows with the buttons at the top</strong>
         </li>
       </ol>
       <p className="how-to-luck">Good luck!</p>
