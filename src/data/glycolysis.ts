@@ -37,7 +37,7 @@ export const glycolysis = {
       shortName: "G6P",
       carbonCount: 6,
       svg: "/assets/glycolysis/glucose-6-phosphate.svg",
-      description: "Glucose phosphorylated at carbon 6, trapping it inside the cell.",
+      description: "Glucose-6-phosphate can branch into other pathways.",
     },
     {
       id: "fructose-6-phosphate",
@@ -110,7 +110,7 @@ export const glycolysis = {
       shortName: "Pyruvate",
       carbonCount: 3,
       svg: "/assets/glycolysis/pyruvate.svg",
-      description: "The three-carbon end product of glycolysis.",
+      description: "The three-carbon end product of glycolysis. Net yield: 2 pyruvate, 2 ATP, and 2 NADH per glucose molecule that enters glycolysis.",
     },
   ],
 
@@ -181,7 +181,7 @@ export const glycolysis = {
       name: "Hexokinase",
       shortName: "Hexokinase",
       description:
-        "Transfers a phosphate group from ATP to glucose, producing glucose 6-phosphate. This traps glucose inside the cell and is the first irreversible step of glycolysis.",
+        "Transfers a phosphoryl group from ATP to glucose, producing glucose 6-phosphate. This is the first irreversible step.",
     },
     {
       id: "phosphoglucose-isomerase",
@@ -195,28 +195,28 @@ export const glycolysis = {
       name: "Phosphofructokinase-1 (PFK-1)",
       shortName: "PFK-1",
       description:
-        "Transfers a phosphate group from ATP to carbon 1 of fructose 6-phosphate, forming fructose 1,6-bisphosphate. This is the committed and highly regulated step of glycolysis.",
+        "Transfers a phosphoryl group from ATP to C1 of fructose 6-phosphate, forming fructose 1,6-bisphosphate. This is the committed and highly regulated step of glycolysis.",
     },
     {
       id: "aldolase",
       name: "Aldolase",
       shortName: "Aldolase",
       description:
-        "Cleaves fructose 1,6-bisphosphate into two three-carbon molecules: glyceraldehyde 3-phosphate and dihydroxyacetone phosphate.",
+        "Cleaves fructose 1,6-bisphosphate into 1) glyceraldehyde 3-phosphate and 2) dihydroxyacetone phosphate.",
     },
     {
       id: "triose-phosphate-isomerase",
       name: "Triose phosphate isomerase",
       shortName: "TPI",
       description:
-        "Reversibly converts dihydroxyacetone phosphate into glyceraldehyde 3-phosphate. This ensures both three-carbon products from aldolase can enter the payoff phase.",
+        "Converts dihydroxyacetone phosphate into glyceraldehyde 3-phosphate. This ensures 2 G3Ps can enter the payoff phase.",
     },
     {
       id: "glyceraldehyde-3-phosphate-dehydrogenase",
       name: "Glyceraldehyde 3-phosphate dehydrogenase",
       shortName: "GAPDH",
       description:
-        "Oxidizes glyceraldehyde 3-phosphate and couples the oxidation to the addition of inorganic phosphate, producing 1,3-bisphosphoglycerate and NADH.",
+        "Oxidizes glyceraldehyde 3-phosphate and couples the oxidation with phosphorylation, producing 1,3-bisphosphoglycerate and NADH.",
     },
     {
       id: "phosphoglycerate-kinase",
@@ -230,7 +230,7 @@ export const glycolysis = {
       name: "Phosphoglycerate mutase",
       shortName: "PGM",
       description:
-        "Repositions the phosphate group from carbon 3 to carbon 2, converting 3-phosphoglycerate into 2-phosphoglycerate.",
+        "Repositions the phosphoryl group from C3 to C2, converting 3-phosphoglycerate into 2-phosphoglycerate.",
     },
     {
       id: "enolase",
@@ -244,7 +244,7 @@ export const glycolysis = {
       name: "Pyruvate kinase",
       shortName: "Pyruvate kinase",
       description:
-        "Transfers the phosphate group from PEP to ADP, generating ATP and pyruvate. This is the second substrate-level phosphorylation and the final irreversible step of glycolysis.",
+        "Transfers the phosphoryl group from PEP to ADP, generating ATP and pyruvate. This is the second substrate-level phosphorylation and the final and third irreversible step of glycolysis.",
     },
   ],
 

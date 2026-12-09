@@ -181,15 +181,14 @@ function HowToPlay({ onStart }: { onStart: () => void }) {
         </li>
         <li>
           <strong>Draw an arrow</strong> by dragging from the dot at the <em>bottom</em> of one
-          magnet to the dot at the <em>top</em> of the next. Some magnets make several products or take several inputs, so a dot can have more
-          than one arrow!
+          magnet to the dot at the <em>top</em> of the next. Don't forget - some enzymes can lead to more than one product!
         </li>
         <li>
-          <strong>Stuck?</strong> Click or tap a magnet to flip it and read what it does - then flip it back.
+          <strong>Stuck?</strong> Click or tap a magnet to flip it.
         </li>
         <li>
           <strong>Fix a mistake:</strong> double-click an arrow to delete it (on a phone, just tap
-          it). Or drag the arrowhead to a different top dot.
+          it).
         </li>
         <li>
           <strong>Check your work or clear all the arrows with the buttons at the top</strong>
@@ -198,6 +197,18 @@ function HowToPlay({ onStart }: { onStart: () => void }) {
       <p className="how-to-luck">Good luck!</p>
       <button className="back-magnet check-magnet start-magnet" onClick={onStart} autoFocus>
         start
+      </button>
+    </div>
+  );
+}
+
+function CompleteModal({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="how-to complete-card" role="dialog" aria-labelledby="complete-title">
+      <h2 id="complete-title">Great job!</h2>
+      <p className="complete-text">The pathway is complete!</p>
+      <button className="back-magnet check-magnet start-magnet" onClick={onRestart} autoFocus>
+        restart
       </button>
     </div>
   );
@@ -569,6 +580,7 @@ export default function App() {
     wrongNames: string[];
   } | null>(null);
   const colorTimer = useRef<number | undefined>(undefined);
+  const [complete, setComplete] = useState(false);
 
   const registerPort = useCallback((key: string, el: HTMLElement | null) => {
     if (el) portsRef.current.set(key, el);
@@ -677,26 +689,41 @@ export default function App() {
     }, motionMs(FALL_MS));
   };
 
-  const startPlaying = () => {
-    if (phase !== "briefing" || !selected) return;
+  const scatterPlaced = (pathway: Pathway) => {
     const fridge = fridgeRef.current?.getBoundingClientRect();
     const width = fridge?.width ?? 800;
     const height = fridge?.height ?? 800;
-    setPlaced(
-      scatterTerms(selected.terms).map((term, index) => ({
-        ...term,
-        z: 20 + index,
-        dx: width * 0.4 - (term.x / 100) * width,
-        dy: height * 0.35 - (term.y / 100) * height,
-      })),
-    );
+    return scatterTerms(pathway.terms).map((term, index) => ({
+      ...term,
+      z: 20 + index,
+      dx: width * 0.4 - (term.x / 100) * width,
+      dy: height * 0.35 - (term.y / 100) * height,
+    }));
+  };
+
+  const startPlaying = () => {
+    if (phase !== "briefing" || !selected) return;
+    setPlaced(scatterPlaced(selected));
     setPhase("open");
+  };
+
+  // Shuffle the magnets, wipe the arrows and flips, and start the pathway over.
+  const restart = () => {
+    if (!selected) return;
+    cancelLinkDrag();
+    window.clearTimeout(colorTimer.current);
+    setComplete(false);
+    setLinks([]);
+    setCheck(null);
+    setFlipped(new Set());
+    setPlaced(scatterPlaced(selected));
   };
 
   const goBack = useCallback(() => {
     cancelLinkDrag();
     setFlipped(new Set());
     setCheck(null);
+    setComplete(false);
     setPhase("closing");
     later(() => {
       const slot = slotRef.current?.getBoundingClientRect();
@@ -759,7 +786,7 @@ export default function App() {
     const plural = (n: number) => (n === 1 ? "" : "s");
 
     let status: "empty" | "wrong" | "missing" | "ok" = "ok";
-    let message = "perfect! the pathway is complete ✓";
+    let message = "";
     if (links.length === 0) {
       status = "empty";
       message = "connect the magnets with arrows first";
@@ -772,6 +799,10 @@ export default function App() {
     }
 
     const sig = linkSig;
+    if (status === "ok") {
+      // Let the green arrows show for a moment, then congratulate.
+      later(() => setComplete(true), 900);
+    }
     setCheck({
       sig,
       status,
@@ -884,6 +915,7 @@ export default function App() {
                       <h1>{selected.name}</h1>
                     </div>
                     {phase === "briefing" && <HowToPlay onStart={startPlaying} />}
+                    {phase === "open" && complete && <CompleteModal onRestart={restart} />}
                     {placed.map((term, index) => (
                       <DraggableTerm
                         key={term.name}
@@ -951,7 +983,7 @@ export default function App() {
               </button>
             </>
           )}
-          {activeCheck && (
+          {activeCheck && activeCheck.status !== "ok" && (
             <p className={`check-note is-${activeCheck.status}`} role="status">
               {activeCheck.message}
             </p>

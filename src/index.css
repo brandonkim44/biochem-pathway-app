@@ -783,6 +783,22 @@
   font-size: 18px;
 }
 
+.complete-card {
+  z-index: 9999;
+  top: 28%;
+  text-align: center;
+}
+
+.complete-card h2 {
+  font-size: clamp(44px, 7vw, 64px);
+}
+
+.complete-text {
+  margin: 4px 0 20px;
+  font-size: clamp(15px, 2vw, 18px);
+  font-weight: 700;
+}
+
 @keyframes how-to-pop {
   from {
     opacity: 0;
