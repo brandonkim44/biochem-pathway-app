@@ -30,7 +30,7 @@ export const gluconeogenesis = {
       carbonCount: 3,
       svg: "/assets/glycolysis/pyruvate.svg",
       description:
-        "A three-carbon molecule that serves as a starting precursor for gluconeogenesis.",
+        "Two pyruvate molecules serve as starting precursors for gluconeogenesis.",
     },
     {
       id: "oxaloacetate",
@@ -39,16 +39,7 @@ export const gluconeogenesis = {
       carbonCount: 4,
       svg: "/assets/gluconeogenesis/oxaloacetate.svg",
       description:
-        "A four-carbon intermediate formed by carboxylating pyruvate. It cannot directly cross the inner mitochondrial membrane.",
-    },
-    {
-      id: "malate",
-      name: "Malate",
-      shortName: "Malate",
-      carbonCount: 4,
-      svg: "/assets/gluconeogenesis/malate.svg",
-      description:
-        "A four-carbon intermediate that can cross the inner mitochondrial membrane and transport reducing equivalents into the cytosol.",
+        "A four-carbon intermediate formed by carboxylating pyruvate.",
     },
     {
       id: "phosphoenolpyruvate",
@@ -179,7 +170,7 @@ export const gluconeogenesis = {
       shortName: "NAD+",
       type: "electron-carrier",
       svg: "/assets/glycolysis/nad-plus.svg",
-      description: "Accepts electrons when malate is oxidized back into oxaloacetate in the cytosol.",
+      description: "Accepts electrons from reduced substrates in the cytosol.",
     },
     {
       id: "nadh",
@@ -250,14 +241,7 @@ export const gluconeogenesis = {
       name: "Pyruvate carboxylase",
       shortName: "Pyruvate carboxylase",
       description:
-        "Uses ATP and biotin to add a carboxyl group from bicarbonate to pyruvate, producing oxaloacetate. It is located in the mitochondrial matrix and is allosterically activated by acetyl-CoA.",
-    },
-    {
-      id: "malate-dehydrogenase",
-      name: "Malate dehydrogenase",
-      shortName: "MDH",
-      description:
-        "Reversibly converts oxaloacetate into malate using NADH, or oxidizes malate back into oxaloacetate using NAD+. Its mitochondrial and cytosolic forms help transport carbon and reducing equivalents between compartments.",
+        "Has a biotin cofactor and uses ATP to add a carboxyl group from bicarbonate to pyruvate, producing oxaloacetate.",
     },
     {
       id: "phosphoenolpyruvate-carboxykinase",
@@ -359,50 +343,10 @@ export const gluconeogenesis = {
       perGlucose: 2,
     },
     {
-      id: 2,
-      phase: "transport",
-      name: "Oxaloacetate conversion to malate",
-      compartment: "mitochondrial-matrix",
-      substrates: [{ id: "oxaloacetate", amount: 2 }],
-      enzymeId: "malate-dehydrogenase",
-      reactants: [
-        { id: "nadh", amount: 2 },
-        { id: "proton", amount: 2 },
-      ],
-      products: [
-        { id: "malate", amount: 2 },
-        { id: "nad-plus", amount: 2 },
-      ],
-      byproducts: [],
-      cofactors: [],
-      reversible: true,
-      perGlucose: 2,
-      note: "One common route for transporting oxaloacetate equivalents out of the mitochondrion. This also transfers reducing equivalents to the cytosol.",
-    },
-    {
-      id: 3,
-      phase: "transport",
-      name: "Malate oxidation",
-      compartment: "cytosol",
-      substrates: [{ id: "malate", amount: 2 }],
-      enzymeId: "malate-dehydrogenase",
-      reactants: [{ id: "nad-plus", amount: 2 }],
-      products: [
-        { id: "oxaloacetate", amount: 2 },
-        { id: "nadh", amount: 2 },
-        { id: "proton", amount: 2 },
-      ],
-      byproducts: [],
-      cofactors: [],
-      reversible: true,
-      perGlucose: 2,
-      note: "Regenerates cytosolic oxaloacetate and produces NADH needed for gluconeogenesis.",
-    },
-    {
       id: 4,
       phase: "bypass",
       name: "Oxaloacetate conversion to PEP",
-      compartment: "cytosol",
+      compartment: "mitochondrial-matrix",
       substrates: [{ id: "oxaloacetate", amount: 2 }],
       enzymeId: "phosphoenolpyruvate-carboxykinase",
       reactants: [{ id: "gtp", amount: 2 }],
@@ -415,7 +359,7 @@ export const gluconeogenesis = {
       cofactors: [{ name: "Mg2+ or Mn2+", role: "Supports nucleotide binding and catalysis." }],
       reversible: false,
       perGlucose: 2,
-      note: "PEPCK can also operate in the mitochondrial matrix. In that route, PEP is exported instead of transporting oxaloacetate equivalents as malate.",
+      note: "PEPCK can also operate in the mitochondrial matrix. In that route, PEP is exported to the cytosol.",
     },
     {
       id: 5,
@@ -575,19 +519,11 @@ export const gluconeogenesis = {
   // 5. TRANSPORT ROUTES: alternative mitochondrial arrangements
   transportRoutes: [
     {
-      id: "malate-shuttle",
-      name: "Malate shuttle route",
-      description:
-        "Mitochondrial oxaloacetate is reduced to malate, which crosses into the cytosol. Cytosolic malate is then oxidized back into oxaloacetate, generating NADH for gluconeogenesis.",
-      steps: [2, 3],
-      preferredWhen: "Cytosolic NADH must be supplied through mitochondrial malate export.",
-    },
-    {
       id: "mitochondrial-pep-export",
       name: "Mitochondrial PEP export route",
       description:
-        "Mitochondrial oxaloacetate is converted into PEP by mitochondrial PEPCK. PEP is then exported to the cytosol, avoiding the need to transport oxaloacetate as malate.",
-      alternativeTo: [2, 3, 4],
+        "Mitochondrial oxaloacetate is converted into PEP by mitochondrial PEPCK. PEP is then exported to the cytosol.",
+      alternativeTo: [4],
       preferredWhen:
         "Mitochondrial PEPCK is used and sufficient cytosolic reducing equivalents are available from other metabolic sources.",
     },

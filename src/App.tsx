@@ -551,10 +551,18 @@ function Connections({
 }
 
 export default function App() {
-  const [selected, setSelected] = useState<Pathway | null>(null);
+  // Keep only the id in state and look the pathway up on every render, so edits to the
+  // data files show up immediately (Fast Refresh keeps state, which would hold stale data).
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = pathways.find((p) => p.id === selectedId) ?? null;
   const [phase, setPhase] = useState<Phase>("home");
   const [box, setBox] = useState<Box | null>(null);
-  const [placed, setPlaced] = useState<PlacedTerm[]>([]);
+  const [placedState, setPlaced] = useState<PlacedTerm[]>([]);
+  // Refresh each magnet's text from the latest data while keeping its position.
+  const placed = placedState.map((t) => {
+    const fresh = selected?.terms.find((term) => term.name === t.name);
+    return fresh ? { ...fresh, x: t.x, y: t.y, rotate: t.rotate, z: t.z, dx: t.dx, dy: t.dy } : t;
+  });
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
 
   const slotRef = useRef<HTMLDivElement>(null);
@@ -672,7 +680,7 @@ export default function App() {
 
   const openPathway = (pathway: Pathway) => {
     if (phase !== "home") return;
-    setSelected(pathway);
+    setSelectedId(pathway.id);
     setFlipped(new Set());
     setPhase("falling");
 
@@ -730,7 +738,7 @@ export default function App() {
       if (slot) setBox({ left: slot.left, top: slot.top, width: slot.width, height: slot.height });
       later(() => {
         setPhase("home");
-        setSelected(null);
+        setSelectedId(null);
         setBox(null);
         setPlaced([]);
         setLinks([]);
