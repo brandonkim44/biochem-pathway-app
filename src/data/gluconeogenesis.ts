@@ -297,7 +297,7 @@ export const gluconeogenesis = {
       name: "Fructose 1,6-bisphosphatase",
       shortName: "FBPase-1",
       description:
-        "Hydrolyzes the phosphate at carbon 1 of fructose 1,6-bisphosphate, producing fructose 6-phosphate and inorganic phosphate. This bypasses the irreversible PFK-1 reaction and is a major regulatory step.",
+        "Requires Mg2+ to hydrolyze the phosphate at C1 of fructose 1,6-bisphosphate, producing fructose 6-phosphate and inorganic phosphate. This bypasses the irreversible PFK-1 reaction and is a major regulatory step.",
     },
     {
       id: "phosphoglucose-isomerase",
@@ -311,7 +311,7 @@ export const gluconeogenesis = {
       name: "Glucose 6-phosphatase",
       shortName: "G6Pase",
       description:
-        "Hydrolyzes glucose 6-phosphate into free glucose and inorganic phosphate in the endoplasmic reticulum. This allows glucose to be released from the liver and kidney into the bloodstream.",
+        "Hydrolyzes glucose 6-phosphate into free glucose and inorganic phosphate in the endoplasmic reticulum. This is the third and final irreversible, bypass reaction of gluconeogenesis.",
     },
   ],
 
