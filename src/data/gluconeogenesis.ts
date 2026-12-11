@@ -126,7 +126,7 @@ export const gluconeogenesis = {
       carbonCount: 6,
       svg: "/assets/glycolysis/glucose.svg",
       description:
-        "The six-carbon end product of gluconeogenesis, which can be released into the bloodstream.",
+        "The net energy cost for one glucose molecule: 2 pyruvates, 6 ATP equivalents (4 ATP and 2 GTP), and 2 NADH.",
     },
   ],
 
