@@ -57,6 +57,7 @@ export const pathways: Pathway[] = [
     summary: tca.summary,
     terms: tcaBuilt.terms,
     links: tcaBuilt.links,
+    ring: tca.cycle.isCyclic,
   },
   {
     id: oxphos.id,

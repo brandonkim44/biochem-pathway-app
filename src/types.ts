@@ -24,4 +24,6 @@ export type Pathway = {
    * to be written in pathway order and each term feeds the next one.
    */
   links?: Array<[string, string]>;
+  /** Cyclic pathways are revealed as a ring, like the textbook diagram. */
+  ring?: boolean;
 };

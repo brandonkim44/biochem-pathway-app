@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { correctLinks, pathways, sharedPositions, type Pathway, type Term } from "./pathways";
+import { revealPositions } from "./revealLayout";
 
 const dashboardPositions = [
   { top: "16%", left: "10%", rotate: -3.2 },
@@ -372,7 +373,10 @@ type Point = { x: number; y: number };
 const TIP_GAP = 6;
 
 function linkPaths(a: Point, b: Point) {
-  const dy = Math.max(46, Math.abs(b.y - a.y) * 0.5);
+  // How far the line runs straight out of / into a dot. Short hops back up (as on a ring) get a
+  // shallow curve so they do not make big loops; long climbs keep the original curve.
+  const drop = b.y - a.y;
+  const dy = drop >= 0 || drop < -150 ? Math.max(46, Math.abs(drop) * 0.5) : 26 + -drop * 0.08;
   const tip = { x: b.x, y: b.y - TIP_GAP };
   return {
     tip,
@@ -589,6 +593,7 @@ export default function App() {
   } | null>(null);
   const colorTimer = useRef<number | undefined>(undefined);
   const [complete, setComplete] = useState(false);
+  const [revealing, setRevealing] = useState(false);
 
   const registerPort = useCallback((key: string, el: HTMLElement | null) => {
     if (el) portsRef.current.set(key, el);
@@ -725,6 +730,53 @@ export default function App() {
     setCheck(null);
     setFlipped(new Set());
     setPlaced(scatterPlaced(selected));
+  };
+
+  // Tidy every magnet into an evenly spaced layout, then draw all of the correct arrows.
+  const revealPathway = () => {
+    const fridge = fridgeRef.current;
+    if (!selected || !fridge) return;
+    cancelLinkDrag();
+    window.clearTimeout(colorTimer.current);
+    setComplete(false);
+    setCheck(null);
+    setFlipped(new Set());
+    setLinks([]);
+
+    const area = fridge.getBoundingClientRect();
+    const measure = (selector: string, fallback: { width: number; height: number }) => {
+      const el = fridge.querySelector<HTMLElement>(selector);
+      return el ? { width: el.offsetWidth, height: el.offsetHeight } : fallback;
+    };
+    const rect = measure(".term-position:not(.is-oval)", { width: 130, height: 60 });
+    const oval = measure(".term-position.is-oval", { width: 100, height: 42 });
+    const correct = correctLinks(selected);
+    const positions = revealPositions(
+      selected.terms,
+      correct,
+      { width: area.width, height: area.height },
+      rect,
+      oval,
+      selected.ring,
+    );
+
+    setRevealing(true);
+    setPlaced((current) =>
+      current.map((t) => {
+        const spot = positions.get(t.name);
+        return spot ? { ...t, x: spot.x, y: spot.y, rotate: 0 } : t;
+      }),
+    );
+    // Draw the arrows once the magnets have slid into place.
+    later(() => {
+      setLinks(
+        correct.map(([from, to]) => {
+          linkCounter.current += 1;
+          return { id: linkCounter.current, from, to };
+        }),
+      );
+      setRevealing(false);
+    }, motionMs(700));
   };
 
   const goBack = useCallback(() => {
@@ -899,6 +951,7 @@ export default function App() {
                   (phase === "zooming" || phase === "closing") && "is-animating",
                   phase === "closing" && "is-closing",
                   linking && "is-linking",
+                  revealing && "is-revealing",
                 ]
                   .filter(Boolean)
                   .join(" ")}
@@ -988,6 +1041,9 @@ export default function App() {
                 disabled={links.length === 0}
               >
                 clear all
+              </button>
+              <button className="back-magnet check-magnet reveal-magnet" onClick={revealPathway}>
+                reveal pathway
               </button>
             </>
           )}

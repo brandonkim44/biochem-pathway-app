@@ -392,6 +392,20 @@
   transform: rotate(-0.8deg);
 }
 
+.reveal-magnet {
+  font-weight: 500;
+  transform: rotate(-0.6deg);
+  white-space: nowrap;
+}
+
+/* magnets glide to their evenly spaced spots when the pathway is revealed */
+.fridge.is-revealing .term-position {
+  transition:
+    transform 160ms ease,
+    top 650ms cubic-bezier(0.4, 0, 0.2, 1),
+    left 650ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .check-note {
   margin: 0 0 0 6px;
   font-family: "Caveat", cursive;
@@ -839,6 +853,21 @@
 }
 
 @media (max-width: 620px) {
+  .top-bar {
+    gap: 7px;
+    padding: 0 10px;
+  }
+
+  .back-magnet {
+    padding: 6px 9px 7px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .back-magnet span {
+    margin-right: 4px;
+  }
+
   .page-shell {
     padding: 24px 16px;
   }
