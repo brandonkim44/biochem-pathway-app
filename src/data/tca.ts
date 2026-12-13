@@ -33,6 +33,15 @@ export const tca = {
   // 1. METABOLITES: main carbon-containing intermediates
   metabolites: [
     {
+      id: "acetyl-coa",
+      name: "Acetyl coenzyme A",
+      shortName: "Acetyl-CoA",
+      carbonCount: 2,
+      svg: "/assets/tca/acetyl-coa.svg",
+      description:
+        "Produced from pyruvate, where citrate synthase combines it with oxaloacetate to form citrate.",
+    },
+    {
       id: "citrate",
       name: "Citrate",
       shortName: "Citrate",
@@ -253,14 +262,14 @@ export const tca = {
       name: "Citrate synthase",
       shortName: "Citrate synthase",
       description:
-        "Catalyzes the condensation of the two-carbon acetyl group from acetyl-CoA with four-carbon oxaloacetate to form six-carbon citrate. The hydrolysis of the acetyl-CoA thioester helps drive the reaction forward.",
+        "Catalyzes the condensation of the acetyl group from acetyl-CoA with oxaloacetate to form six-carbon citrate. The hydrolysis of the acetyl-CoA thioester helps drive the reaction forward.",
     },
     {
       id: "aconitase",
       name: "Aconitase",
       shortName: "Aconitase",
       description:
-        "Reversibly converts citrate into isocitrate through the intermediate cis-aconitate. It removes and then adds water to rearrange the hydroxyl group without changing the carbon count.",
+        "Reversibly converts citrate into isocitrate through the intermediate cis-aconitate. It removes and then adds water to rearrange the hydroxyl group without changing the carbon count. Aconitase contains an iron-sulfur center that participates in substrate binding and catalysis.",
     },
     {
       id: "isocitrate-dehydrogenase",
@@ -295,7 +304,7 @@ export const tca = {
       name: "Fumarase",
       shortName: "Fumarase",
       description:
-        "Catalyzes the reversible hydration of fumarate to form L-malate by adding water across its double bond.",
+        "Catalyzes the reversible hydration of fumarate to form L-malate, using a carbanion transition state. ",
     },
     {
       id: "malate-dehydrogenase",

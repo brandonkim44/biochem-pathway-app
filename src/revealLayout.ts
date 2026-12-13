@@ -58,7 +58,10 @@ export function revealPositions(
     finished.push(name);
   };
   const roots = terms.filter((term) => !hasInput.has(term.name)).map((term) => term.name);
-  [...(roots.length ? roots : [links[0]?.[0] ?? terms[0].name]), ...terms.map((term) => term.name)].forEach((name) => {
+  // A ring starts at the molecule the first arrow leaves (the cycle's entry), even when
+  // other molecules (e.g. acetyl-CoA) feed into the cycle from outside.
+  const first = ring ? [links[0]?.[0] ?? terms[0].name] : roots.length ? roots : [links[0]?.[0] ?? terms[0].name];
+  [...first, ...roots, ...terms.map((term) => term.name)].forEach((name) => {
     if (!state.get(name)) visit(name);
   });
 
