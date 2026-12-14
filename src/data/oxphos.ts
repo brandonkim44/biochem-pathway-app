@@ -25,8 +25,35 @@ export const oxphos = {
       shortName: "NADH",
       formula: "NADH",
       image: "/assets/oxphos/nadh.svg",
-      summary: "A reduced electron carrier that donates two electrons to Complex I.",
+      summary:
+        "A reduced electron carrier. It donates 2 electrons to Complex I, which passes them to ubiquinone (CoQ).",
+      role: "electron-carrier",
+    },
+    {
+      id: "succinate",
+      name: "Succinate",
+      shortName: "Succinate",
+      formula: "Succinate",
+      summary:
+        "A TCA-cycle intermediate. Complex II oxidizes it to fumarate, passing the electrons through its bound FAD and iron-sulfur centers to ubiquinone (CoQ).",
       role: "electron-donor",
+    },
+    {
+      id: "fumarate",
+      name: "Fumarate",
+      shortName: "Fumarate",
+      formula: "Fumarate",
+      summary: "Made when Complex II oxidizes succinate. It returns to the TCA cycle, where fumarase hydrates it to malate.",
+      role: "product",
+    },
+    {
+      id: "matrix-protons",
+      name: "Matrix H⁺",
+      shortName: "Matrix H⁺",
+      formula: "H⁺",
+      summary:
+        "Protons from the mitochondrial matrix. Complex IV combines them with electrons and oxygen to make water, so the oxygen's two new hydrogens come from here.",
+      role: "substrate",
     },
     {
       id: "oxygen",
@@ -62,19 +89,18 @@ export const oxphos = {
       shortName: "ATP",
       formula: "ATP",
       image: "/assets/oxphos/atp.svg",
-      summary: "The energy-rich nucleotide produced by ATP synthase.",
+      summary: "The complete oxidation of glucose to CO2 yields 30 ATP if only glycerol 3-phosphate shuttle is used to route NADH into the matrix, 32 ATP if only the malate-aspartate shuttle is used, and 31 ATP if both shuttles are used.",
       role: "product",
     },
   ],
 
   auxiliaryMolecules: [
     {
-      id: "fad-linked-electrons",
-      name: "FAD-linked electrons",
-      shortName: "FADH₂ equivalents",
+      id: "fadh2",
+      name: "FADH₂",
+      shortName: "FADH₂",
       summary:
-        "Electrons from FAD-linked reactions, such as succinate oxidation, enter the electron transport chain through the ubiquinone pool rather than through Complex I.",
-      role: "electron-source",
+        "The reduced FAD carried by Complex II. It forms when succinate is oxidized and passes its electrons through iron-sulfur centers to ubiquinone. FAD stays bound to Complex II rather than diffusing away.",
     },
     {
       id: "ubiquinone",
@@ -83,17 +109,17 @@ export const oxphos = {
       formula: "Q",
       image: "/assets/oxphos/ubiquinone.svg",
       summary:
-        "A mobile, lipid-soluble electron carrier in the inner mitochondrial membrane. It accepts electrons and protons to become ubiquinol.",
+        "A mobile, lipid-soluble electron carrier in the inner mitochondrial membrane. It accepts electrons (and protons) from Complex I and Complex II and is reduced to ubiquinol (QH₂).",
       role: "electron-carrier",
     },
     {
       id: "ubiquinol",
       name: "Ubiquinol",
-      shortName: "CoQH₂",
+      shortName: "QH₂",
       formula: "QH₂",
       image: "/assets/oxphos/ubiquinol.svg",
       summary:
-        "The reduced form of ubiquinone. It carries two electrons and two protons to Complex III.",
+        "The reduced form of ubiquinone (CoQH₂). It diffuses through the membrane from Complexes I and II to Complex III, carrying two electrons and two protons.",
       role: "electron-carrier",
     },
     {
@@ -106,13 +132,43 @@ export const oxphos = {
       role: "electron-carrier",
     },
     {
-      id: "protons",
-      name: "Protons",
-      shortName: "H⁺",
+      id: "protons-complex-i",
+      name: "4H⁺ from Complex I",
+      shortName: "4H⁺ (1)",
+      formula: "4H⁺",
+      image: "/assets/oxphos/proton.svg",
+      summary:
+        "Four protons pumped from the matrix into the intermembrane space by Complex I for every pair of electrons from NADH.",
+      role: "gradient-component",
+    },
+    {
+      id: "protons-complex-iii",
+      name: "4H⁺ from Complex III",
+      shortName: "4H⁺ (2)",
+      formula: "4H⁺",
+      image: "/assets/oxphos/proton.svg",
+      summary:
+        "Four protons moved into the intermembrane space by Complex III (through the Q cycle) for every pair of electrons.",
+      role: "gradient-component",
+    },
+    {
+      id: "protons-complex-iv",
+      name: "2H⁺ from Complex IV",
+      shortName: "2H⁺",
+      formula: "2H⁺",
+      image: "/assets/oxphos/proton.svg",
+      summary:
+        "Two protons pumped into the intermembrane space by Complex IV for every pair of electrons passed to oxygen.",
+      role: "gradient-component",
+    },
+    {
+      id: "intermembrane-protons",
+      name: "Intermembrane H⁺",
+      shortName: "Intermembrane H⁺",
       formula: "H⁺",
       image: "/assets/oxphos/proton.svg",
       summary:
-        "Pumped from the matrix into the intermembrane space by respiratory complexes. Their return through ATP synthase powers ATP production.",
+        "Protons collected in the intermembrane space by Complexes I, III and IV. They build the proton-motive force, and their flow back into the matrix through ATP synthase powers ATP production.",
       role: "gradient-component",
     },
     {
@@ -134,7 +190,7 @@ export const oxphos = {
       fullName: "NADH:ubiquinone oxidoreductase",
       image: "/assets/oxphos/complex-i.svg",
       summary:
-        "Accepts two electrons from NADH and transfers them to ubiquinone, reducing it to ubiquinol. Pumps four protons from the matrix into the intermembrane space per pair of electrons.",
+        "Accepts 2 electrons from NADH and transfers them to ubiquinone, reducing it to ubiquinol. Pumps 4 protons from the matrix into the intermembrane space per pair of electrons.",
       function: "Electron transfer and proton pumping",
       inputs: ["nadh", "ubiquinone"],
       outputs: ["ubiquinol", "nad-plus"],
@@ -147,7 +203,7 @@ export const oxphos = {
       fullName: "Succinate:ubiquinone oxidoreductase",
       image: "/assets/oxphos/complex-ii.svg",
       summary:
-        "Transfers electrons from succinate oxidation through enzyme-bound FAD and iron-sulfur centers to ubiquinone, producing ubiquinol. It does not pump protons.",
+        "Transfers 2 electrons from succinate oxidation through enzyme-bound FAD and iron-sulfur centers to ubiquinone, producing ubiquinol. It does not pump protons.",
       function: "Electron transfer only",
       inputs: ["succinate", "ubiquinone"],
       outputs: ["fumarate", "ubiquinol"],
@@ -160,7 +216,7 @@ export const oxphos = {
       fullName: "Ubiquinol:cytochrome c oxidoreductase",
       image: "/assets/oxphos/complex-iii.svg",
       summary:
-        "Transfers electrons from ubiquinol to cytochrome c through the Q cycle. It transfers one electron at a time to two cytochrome c molecules and moves four protons to the intermembrane space per pair of electrons.",
+        "Transfers 2 electrons from ubiquinol to cytochrome c through the Q cycle. It transfers one electron at a time to two cytochrome c molecules and moves four protons to the intermembrane space per pair of electrons.",
       function: "Electron transfer and proton translocation",
       inputs: ["ubiquinol", "cytochrome-c"],
       outputs: ["ubiquinone", "reduced-cytochrome-c"],
@@ -170,10 +226,10 @@ export const oxphos = {
       id: "complex-iv",
       name: "Complex IV",
       shortName: "Cytochrome c oxidase",
-      fullName: "Cytochrome c:oxygen oxidoreductase",
+      fullName: "Cytochrome c oxidase",
       image: "/assets/oxphos/complex-iv.svg",
       summary:
-        "Accepts electrons from cytochrome c and transfers them to oxygen, reducing oxygen to water. It pumps two protons into the intermembrane space per pair of electrons.",
+        "Accepts electrons from cytochrome c through Cu ions and heme groups, and transfers them to oxygen, reducing oxygen to water. It pumps 2 protons into the intermembrane space per pair of electrons.",
       function: "Oxygen reduction and proton pumping",
       inputs: ["reduced-cytochrome-c", "oxygen"],
       outputs: ["oxidized-cytochrome-c", "water"],
@@ -188,7 +244,7 @@ export const oxphos = {
       summary:
         "Uses the energy of protons flowing from the intermembrane space back into the matrix to drive the phosphorylation of ADP into ATP.",
       function: "ATP synthesis",
-      inputs: ["adp", "phosphate", "protons"],
+      inputs: ["adp", "phosphate", "intermembrane-protons"],
       outputs: ["atp"],
       role: "chemiosmosis",
     },
@@ -219,8 +275,8 @@ export const oxphos = {
       enzymeId: "complex-i",
       summary:
         "NADH donates two electrons to Complex I. The electrons reduce ubiquinone to ubiquinol, while four protons are pumped into the intermembrane space.",
-      substrates: ["nadh", "ubiquinone"],
-      products: ["nad-plus", "ubiquinol"],
+      substrates: ["nadh"],
+      products: ["nad-plus", "ubiquinone"],
       protonMovement: { direction: "matrix-to-intermembrane-space", amountPer2e: 4 },
       electronCount: 2,
     },
@@ -230,8 +286,8 @@ export const oxphos = {
       enzymeId: "complex-ii",
       summary:
         "Succinate is oxidized to fumarate by Complex II. Its enzyme-bound FAD accepts electrons and passes them through iron-sulfur centers to ubiquinone, forming ubiquinol. No protons are pumped.",
-      substrates: ["succinate", "ubiquinone"],
-      products: ["fumarate", "ubiquinol"],
+      substrates: ["succinate", "fadh2"],
+      products: ["fumarate", "ubiquinone"],
       cofactors: ["fad", "iron-sulfur-clusters"],
       protonMovement: { direction: "none", amountPer2e: 0 },
       electronCount: 2,
@@ -252,8 +308,8 @@ export const oxphos = {
       enzymeId: "complex-iii",
       summary:
         "Complex III uses the Q cycle to transfer two electrons from ubiquinol to two cytochrome c molecules. Four protons are translocated into the intermembrane space per pair of electrons.",
-      substrates: ["ubiquinol", "oxidized-cytochrome-c"],
-      products: ["ubiquinone", "reduced-cytochrome-c"],
+      substrates: ["ubiquinol"],
+      products: ["reduced-cytochrome-c"],
       protonMovement: { direction: "matrix-to-intermembrane-space", amountPer2e: 4 },
       electronCount: 2,
     },
@@ -263,8 +319,8 @@ export const oxphos = {
       enzymeId: "complex-iv",
       summary:
         "Complex IV receives electrons from cytochrome c and transfers them to oxygen. Oxygen combines with electrons and matrix protons to form water. Two additional protons are pumped into the intermembrane space per pair of electrons.",
-      substrates: ["reduced-cytochrome-c", "oxygen", "protons"],
-      products: ["oxidized-cytochrome-c", "water"],
+      substrates: ["reduced-cytochrome-c", "oxygen", "matrix-protons"],
+      products: ["water"],
       protonMovement: { direction: "matrix-to-intermembrane-space", amountPer2e: 2 },
       electronCount: 2,
       note: "For every O₂ molecule reduced completely to two H₂O molecules, four pairs of electrons are required.",
@@ -274,7 +330,7 @@ export const oxphos = {
       name: "Formation of the proton-motive force",
       summary:
         "The proton pumping performed by Complexes I, III, and IV creates an electrochemical gradient across the inner mitochondrial membrane. This stores potential energy.",
-      substrates: ["protons"],
+      substrates: ["intermembrane-protons"],
       products: ["proton-motive-force"],
       protonMovement: { direction: "matrix-to-intermembrane-space", amountPer2e: 10 },
       note: "The proton-motive force consists of both a chemical gradient (difference in proton concentration) and an electrical gradient (difference in charge).",
@@ -285,7 +341,7 @@ export const oxphos = {
       enzymeId: "atp-synthase",
       summary:
         "Protons flow down their electrochemical gradient through ATP synthase from the intermembrane space into the matrix. This drives rotation and conformational changes in the enzyme, allowing ADP and inorganic phosphate to form ATP.",
-      substrates: ["adp", "phosphate", "protons"],
+      substrates: ["adp", "phosphate", "intermembrane-protons"],
       products: ["atp"],
       protonMovement: {
         direction: "intermembrane-space-to-matrix",
@@ -303,7 +359,7 @@ export const oxphos = {
       summary:
         "Imports inorganic phosphate into the matrix, commonly by symport with a proton or an equivalent phosphate/OH- exchange mechanism.",
       direction: "intermembrane-space-to-matrix",
-      substrates: ["phosphate", "protons"],
+      substrates: ["phosphate", "intermembrane-protons"],
       products: ["matrix-phosphate"],
     },
     {
@@ -402,8 +458,6 @@ const oxphosAliases: Record<string, string> = {
   // The magnet for cytochrome c stands for both its oxidized and reduced forms.
   "oxidized-cytochrome-c": "cytochrome-c",
   "reduced-cytochrome-c": "cytochrome-c",
-  // Succinate is not a magnet here; its FAD-linked electrons are what enter at Complex II.
-  succinate: "fad-linked-electrons",
 };
 
 export function oxphosToPathwayData(data: {
@@ -428,7 +482,12 @@ export function oxphosToPathwayData(data: {
         name: m.name,
         shortName: m.shortName,
         description: m.summary,
-        kind: m.role === "product" ? ("product" as const) : ("substrate" as const),
+        kind:
+          m.role === "product"
+            ? ("product" as const)
+            : m.role === "electron-carrier"
+              ? ("carrier" as const)
+              : ("substrate" as const),
       })),
       ...data.auxiliaryMolecules.map((m) => ({
         id: m.id,
@@ -450,14 +509,16 @@ export function oxphosToPathwayData(data: {
       .map((step) => ({
         enzymeId: step.enzymeId as string,
         substrates: resolve(step.substrates),
-        // Complexes that pump protons into the intermembrane space feed the proton gradient.
+        // Each complex that pumps protons into the intermembrane space makes its own H⁺ magnet.
         products: [
           ...resolve(step.products),
           ...(step.protonMovement?.direction === "matrix-to-intermembrane-space"
-            ? [{ id: "protons" }]
+            ? [{ id: `protons-${step.enzymeId}` }]
             : []),
         ],
       })),
+    // CoQ is reduced by the electrons Complexes I and II hand it, becoming QH₂ (no enzyme step).
+    links: [["ubiquinone", "ubiquinol"]],
     exits: data.exits,
   };
 }

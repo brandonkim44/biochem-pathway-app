@@ -26,4 +26,6 @@ export type Pathway = {
   links?: Array<[string, string]>;
   /** Cyclic pathways are revealed as a ring, like the textbook diagram. */
   ring?: boolean;
+  /** Magnet centres (% of the fridge, by name) for a hand-drawn reveal; narrow screens use the automatic layout. */
+  diagram?: Record<string, [number, number]>;
 };

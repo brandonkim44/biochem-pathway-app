@@ -17,6 +17,8 @@ export type PathwayData = {
     description: string;
     detail?: string;
   }>;
+  /** Arrows drawn directly between two magnets, by id (no enzyme in between). */
+  links?: Array<[string, string]>;
   exits?: Array<{ metaboliteId: string; destination: string }>;
   steps: Array<{
     phase?: string;
@@ -124,6 +126,8 @@ export function buildFromData(data: PathwayData): { terms: Term[]; links: Array<
       add(mid.id, step.enzymeId);
     });
   });
+
+  data.links?.forEach(([from, to]) => add(from, to));
 
   return { terms, links };
 }

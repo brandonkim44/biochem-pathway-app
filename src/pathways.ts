@@ -25,6 +25,33 @@ const pppBuilt = buildFromData(pentosePhosphatePathway);
 const tcaBuilt = buildFromData(tca);
 const oxphosBuilt = buildFromData(oxphosToPathwayData(oxphos));
 
+// Oxidative phosphorylation laid out like the textbook figure: complexes I-IV left to right
+// along the membrane, with the electron carriers above and ATP synthase at the lower right.
+const oxphosDiagram: Record<string, [number, number]> = {
+  NADH: [9, 17],
+  "FADH₂": [24, 17],
+  Succinate: [40, 17],
+  Fumarate: [40, 33],
+  "Cytochrome c": [58, 17],
+  Oxygen: [75, 17],
+  "Matrix H⁺": [92, 17],
+  "Complex I": [9, 33],
+  "Complex II": [24, 33],
+  "Complex IV": [84, 33],
+  Ubiquinone: [19, 45],
+  Ubiquinol: [36, 49],
+  "Complex III": [54, 54],
+  Water: [84, 49],
+  "4H⁺ from Complex I": [9, 67],
+  "4H⁺ from Complex III": [28, 67],
+  "2H⁺ from Complex IV": [92, 67],
+  "Intermembrane H⁺": [44, 67],
+  ADP: [60, 67],
+  "Inorganic phosphate": [76, 67],
+  "ATP synthase": [70, 85],
+  ATP: [90, 85],
+};
+
 export const pathways: Pathway[] = [
   {
     id: glycolysis.id,
@@ -66,6 +93,7 @@ export const pathways: Pathway[] = [
     summary: oxphos.summary,
     terms: oxphosBuilt.terms,
     links: oxphosBuilt.links,
+    diagram: oxphosDiagram,
   },
 ];
 

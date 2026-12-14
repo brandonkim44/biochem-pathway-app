@@ -758,6 +758,7 @@ export default function App() {
       rect,
       oval,
       selected.ring,
+      selected.diagram,
     );
 
     setRevealing(true);

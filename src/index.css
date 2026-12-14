@@ -621,18 +621,28 @@
   display: block;
   width: 100%;
   min-height: 60px;
-  transform-style: preserve-3d;
-  transition: transform 480ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.is-flipped .term-inner {
-  transform: rotateY(180deg);
+/* Flip in 2D: the front squashes to a sliver and the back opens out of it. A real 3D turn
+   made the card vanish for a moment when the back face changed layout mid-rotation. */
+.term-inner .term-front {
+  transform: scaleX(1);
+  transition:
+    transform 220ms cubic-bezier(0.4, 0, 0.6, 1) 220ms,
+    box-shadow 160ms ease;
+}
+
+.is-flipped .term-inner .term-front {
+  transform: scaleX(0);
+  transition-delay: 0ms, 0ms;
 }
 
 /* Once flipped, the back face sets the card's height so the bottom dot sits on its edge. */
 .is-flipped .term-back {
   position: relative;
   inset: auto;
+  transform: scaleX(1);
+  transition-delay: 220ms;
 }
 
 .term-face {
@@ -647,7 +657,6 @@
   box-shadow: 1px 3px 4px rgb(26 18 8 / 24%);
   overflow-wrap: anywhere;
   text-align: center;
-  backface-visibility: hidden;
   transition: box-shadow 160ms ease;
 }
 
@@ -664,7 +673,8 @@
   gap: 3px;
   padding: 9px 10px;
   text-align: left;
-  transform: rotateY(180deg);
+  transform: scaleX(0);
+  transition: transform 220ms cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 .term-back small {
@@ -719,6 +729,13 @@
 /* flipped: widen and use a softer rounded shape so the description fits */
 .term-position.is-oval.is-flipped {
   width: clamp(176px, 16vw, 215px);
+}
+
+/* Let the oval grow as it turns instead of jumping wider on the first frame. */
+.term-position.is-oval {
+  transition:
+    transform 160ms ease,
+    width 440ms cubic-bezier(0.45, 0.05, 0.25, 1);
 }
 
 .is-oval .term-back {

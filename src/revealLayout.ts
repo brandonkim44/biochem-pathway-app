@@ -22,12 +22,35 @@ export function revealPositions(
   rect: Size,
   oval: Size,
   ring = false,
+  diagram?: Record<string, [number, number]>,
 ): Map<string, { x: number; y: number }> {
   const result = new Map<string, { x: number; y: number }>();
   if (!terms.length) return result;
 
   const sizeOf = (term: Term) => (term.shape === "oval" ? oval : rect);
   const byName = new Map(terms.map((term) => [term.name, term]));
+
+  // ---- 0. a hand-drawn diagram: magnets centred at fixed percentages of the fridge ----
+  if (diagram && terms.every((term) => diagram[term.name])) {
+    const boxes = terms.map((term) => {
+      const size = sizeOf(term);
+      const [cx, cy] = diagram[term.name];
+      return { term, x: (cx / 100) * fridge.width - size.width / 2, y: (cy / 100) * fridge.height - size.height / 2, ...size };
+    });
+    const fits = boxes.every(
+      (a, i) =>
+        a.x >= 0 &&
+        a.y >= 0 &&
+        a.x + a.width <= fridge.width &&
+        a.y + a.height <= fridge.height &&
+        boxes.slice(i + 1).every((b) => !(a.x < b.x + b.width + 8 && b.x < a.x + a.width + 8 && a.y < b.y + b.height + 8 && b.y < a.y + a.height + 8)),
+    );
+    // Narrow screens cannot hold the diagram, so they fall back to the automatic layout.
+    if (fits) {
+      boxes.forEach((box) => result.set(box.term.name, { x: (box.x / fridge.width) * 100, y: (box.y / fridge.height) * 100 }));
+      return result;
+    }
+  }
 
   // ---- 1. graph, with arrows that run "backwards" (cycles) set aside ----
   const out = new Map<string, string[]>();
