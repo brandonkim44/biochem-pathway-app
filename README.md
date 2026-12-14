@@ -1,75 +1,52 @@
-# React + TypeScript + Vite
+# Metabolic Magnetic Pathways
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser game for learning biochemistry. Each pathway is a pile of fridge magnets, and your job is to rebuild it by drawing arrows between them in the right order.
 
-Currently, two official plugins are available:
+**Play it:** https://brandonkim44.github.io/biochem-pathway-app/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Pathways
 
-## React Compiler
+- Glycolysis
+- Gluconeogenesis
+- Pentose phosphate pathway
+- Citric acid (TCA) cycle
+- Oxidative phosphorylation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Goal
 
-## Expanding the ESLint configuration
+Link the magnets with arrows so they match the real order of reactions. When every arrow is correct, you win.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## How to play
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+1. Pick a pathway from the fridge and press **start**.
+2. **Read the shapes.** Rectangles are substrates, products and carriers. Ovals are enzymes (or, in oxidative phosphorylation, the protein complexes).
+3. **Drag** magnets anywhere to tidy them up.
+4. **Draw an arrow** by dragging from the dot on the *bottom* of one magnet to the dot on the *top* of the next. Some molecules lead to more than one place, so one magnet can have several arrows.
+5. **Stuck?** Click or tap a magnet to flip it and read its description.
+6. **Fix a mistake:** double-click an arrow to delete it (tap it on a phone).
+7. Use the buttons at the top:
+   - **check**: tells you whether your arrows are right
+   - **clear all**: removes every arrow
+   - **reveal pathway**: spaces the magnets out and draws the full answer
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Best way to play
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- **Use a desktop or laptop.** A wide window gives the magnets room, and the "reveal pathway" layout (including the TCA ring and the oxidative phosphorylation diagram) only fits on a wide screen.
+- **Phones and tablets work**, but the screen is cramped. Magnets overlap more, and the revealed layout is harder to read. Landscape is better than portrait.
+- **Use a recent Chrome, Edge, Firefox or Safari.**
+- **Make the window large**, and zoom the browser out a little if the magnets feel crowded.
 
+## Run it locally
+
+```bash
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then open the address it prints (it ends in `/biochem-pathway-app/`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Other commands: `npm run build` makes a production build, and `npm run lint` checks the code.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Built with
 
-```
+React, TypeScript, Vite and Tailwind CSS. The pathway content lives in `src/data/`, one file per pathway.

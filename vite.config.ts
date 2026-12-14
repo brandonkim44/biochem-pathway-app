@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // The site is served from https://<user>.github.io/biochem-pathway-app/ on GitHub Pages.
+  base: '/biochem-pathway-app/',
   plugins: [react(), tailwindcss()],
   server: {
     // Hot module replacement: apply edits in the browser without a manual refresh.
