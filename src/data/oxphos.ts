@@ -203,7 +203,7 @@ export const oxphos = {
       fullName: "Succinate:ubiquinone oxidoreductase",
       image: "/assets/oxphos/complex-ii.svg",
       summary:
-        "Transfers 2 electrons from succinate oxidation through enzyme-bound FAD and iron-sulfur centers to ubiquinone, producing ubiquinol. It does not pump protons.",
+        "Also known as succinate dehydrogenase, it transfers 2 electrons from succinate oxidation through enzyme-bound FAD and iron-sulfur centers to ubiquinone, producing ubiquinol. It does not pump protons.",
       function: "Electron transfer only",
       inputs: ["succinate", "ubiquinone"],
       outputs: ["fumarate", "ubiquinol"],
